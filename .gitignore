@@ -1,0 +1,19 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 生成过程中的临时产物（脚本可重新产出，不入库）
+build/ppt_png/
+build/shots/prof*/
+build/*.dot
+
+# 编辑器与系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 本地数据库实例与日志
+*.log
+mysqldata/

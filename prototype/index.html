@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>科研论文原始数据汇交管理平台 · 界面原型</title>
+<style>
+  :root{
+    --navy:#1f3a5f; --navy-2:#162b47; --blue:#2563eb; --blue-l:#dbeafe;
+    --gray:#64748b; --line:#e2e8f0; --bg:#f5f7fa; --white:#fff;
+    --green:#0f766e; --green-bg:#ccfbf1; --amber:#b45309; --amber-bg:#fef3c7;
+    --red:#b91c1c; --red-bg:#fee2e2; --violet:#6d28d9; --violet-bg:#ede9fe;
+    --slate-bg:#e2e8f0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei","PingFang SC","Helvetica Neue",Arial,sans-serif;
+       background:var(--bg);color:#1e293b;font-size:14px;line-height:1.6}
+  a{color:var(--blue);text-decoration:none}
+  /* ---------- 登录页 ---------- */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#1f3a5f 0%,#2b4c78 55%,#31618f 100%)}
+  .login-box{width:880px;background:#fff;border-radius:10px;overflow:hidden;display:flex;
+      box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .login-left{width:360px;background:linear-gradient(160deg,#1f3a5f,#2c5282);color:#dbeafe;
+      padding:44px 32px;display:flex;flex-direction:column;justify-content:space-between}
+  .login-left h1{font-size:22px;line-height:1.5;color:#fff;font-weight:600}
+  .login-left p{font-size:12.5px;line-height:2;color:#a9c2de}
+  .login-right{flex:1;padding:40px 44px}
+  .login-right h2{font-size:17px;color:var(--navy);margin-bottom:6px}
+  .login-right .sub{font-size:12.5px;color:var(--gray);margin-bottom:22px}
+  .role-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .role-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;
+      transition:.15s;background:#fff}
+  .role-item:hover{border-color:var(--blue);background:#f8fbff}
+  .role-item.on{border-color:var(--blue);background:var(--blue-l);box-shadow:0 0 0 2px #bfdbfe}
+  .role-item b{display:block;font-size:13px;color:var(--navy)}
+  .role-item span{font-size:11.5px;color:var(--gray)}
+  /* ---------- 框架 ---------- */
+  .app{display:none;min-height:100vh}
+  .app.on{display:flex}
+  .side{width:222px;background:var(--navy);color:#c7d7ea;flex-shrink:0;display:flex;flex-direction:column}
+  .brand{padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.09)}
+  .brand b{font-size:14.5px;color:#fff;display:block;letter-spacing:.5px}
+  .brand span{font-size:11px;color:#7f9cc0}
+  .nav{padding:10px 0;flex:1;overflow:auto}
+  .nav-group{font-size:11px;color:#6b86a8;padding:12px 20px 6px;letter-spacing:1px}
+  .nav a{display:flex;align-items:center;gap:9px;padding:9px 20px;color:#c7d7ea;font-size:13px;
+      border-left:3px solid transparent}
+  .nav a:hover{background:var(--navy-2);color:#fff}
+  .nav a.on{background:var(--navy-2);color:#fff;border-left-color:#60a5fa}
+  .nav a i{font-style:normal;font-size:14px;width:16px;text-align:center;opacity:.85}
+  .side-foot{padding:12px 20px;font-size:11px;color:#6b86a8;border-top:1px solid rgba(255,255,255,.09)}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .top{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;
+      align-items:center;padding:0 24px;gap:16px}
+  .crumb{font-size:13px;color:var(--gray)}
+  .crumb b{color:var(--navy)}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--gray)}
+  .avatar{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;
+      display:flex;align-items:center;justify-content:center;font-size:12px}
+  .content{padding:20px 24px 40px;overflow:auto}
+  /* ---------- 通用组件 ---------- */
+  .page-head{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px}
+  .page-head h2{font-size:19px;color:var(--navy);font-weight:600}
+  .page-head .desc{font-size:12.5px;color:var(--gray);padding-bottom:3px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
+  .card-h{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .card-h b{font-size:14px;color:var(--navy)}
+  .card-h .tip{font-size:12px;color:var(--gray)}
+  .card-b{padding:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-32{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:6px;
+      border:1px solid var(--line);background:#fff;color:#334155;font-size:13px;cursor:pointer;
+      font-family:inherit;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:#94a3b8;background:#f8fafc}
+  .btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+  .btn-danger{background:#fff;border-color:#fca5a5;color:var(--red)}
+  .btn-danger:hover{background:#fef2f2}
+  .btn-sm{height:26px;padding:0 10px;font-size:12px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn-ghost{border:none;background:transparent;color:var(--blue);padding:0 4px}
+  table.tb{width:100%;border-collapse:collapse;font-size:13px}
+  table.tb th{background:#f8fafc;color:var(--gray);font-weight:600;text-align:left;
+      padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+  table.tb td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+  table.tb tr:hover td{background:#fafcff}
+  table.tb td.num{color:var(--gray);font-variant-numeric:tabular-nums}
+  .badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;
+      font-size:12px;font-weight:600;white-space:nowrap}
+  .b-gray{background:var(--slate-bg);color:#475569}
+  .b-blue{background:var(--blue-l);color:#1d4ed8}
+  .b-green{background:var(--green-bg);color:var(--green)}
+  .b-amber{background:var(--amber-bg);color:var(--amber)}
+  .b-red{background:var(--red-bg);color:var(--red)}
+  .b-violet{background:var(--violet-bg);color:var(--violet)}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13px}
+  .kv .k{color:var(--gray)}
+  .kv .v{color:#1e293b}
+  .muted{color:var(--gray)}
+  .small{font-size:12px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:4px;background:#f1f5f9;color:var(--gray);
+      font-size:11.5px;margin-left:6px}
+  .mono{font-family:Consolas,"Courier New",monospace;font-size:12px;color:#475569}
+  .steps{display:flex;align-items:center;gap:0;margin:4px 0 2px}
+  .step{flex:1;text-align:center;position:relative;font-size:12px;color:var(--gray)}
+  .step:before{content:"";position:absolute;top:11px;left:0;right:0;height:2px;background:var(--line)}
+  .step:first-child:before{left:50%}
+  .step:last-child:before{right:50%}
+  .step span{position:relative;display:inline-flex;align-items:center;justify-content:center;
+      width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--line);
+      color:var(--gray);font-size:12px;font-weight:700}
+  .step.done span{border-color:var(--green);background:var(--green);color:#fff}
+  .step.done:before{background:var(--green)}
+  .step.cur span{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 0 0 4px #dbeafe}
+  .step b{display:block;margin-top:6px;font-weight:500}
+  .step.cur b{color:var(--navy);font-weight:700}
+  .notice{display:flex;gap:10px;padding:11px 14px;border-radius:8px;font-size:12.5px;line-height:1.7}
+  .notice.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+  .notice.warn{background:var(--amber-bg);color:#92400e;border:1px solid #fcd34d}
+  .notice.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);
+      background:#1e293b;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;
+      opacity:0;transition:.3s;z-index:99;max-width:70vw}
+  .toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.err{background:#991b1b}
+  .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;
+      align-items:center;justify-content:center;z-index:80}
+  .modal-mask.on{display:flex}
+  .modal{width:520px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+  .modal-h{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;color:var(--navy)}
+  .modal-b{padding:18px}
+  .modal-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  textarea,input[type=text],input[type=date],select{width:100%;border:1px solid var(--line);
+      border-radius:6px;padding:8px 10px;font-family:inherit;font-size:13px;color:#1e293b;outline:none}
+  textarea:focus,input:focus,select:focus{border-color:var(--blue)}
+  label.fld{display:block;font-size:12.5px;color:var(--gray);margin:10px 0 5px}
+  .author-chip{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #eef2f7}
+  .author-chip:last-child{border:none}
+  .author-chip .no{width:22px;height:22px;border-radius:50%;background:#eef2f7;color:#475569;
+      display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700}
+  .timeline{border-left:2px solid var(--line);margin-left:8px;padding-left:16px}
+  .tl-item{position:relative;padding-bottom:14px}
+  .tl-item:before{content:"";position:absolute;left:-22px;top:5px;width:9px;height:9px;
+      border-radius:50%;background:#fff;border:2px solid #94a3b8}
+  .tl-item.ok:before{border-color:var(--green);background:var(--green)}
+  .tl-item.bad:before{border-color:var(--red);background:var(--red)}
+  .tl-item .t{font-size:12px;color:var(--gray)}
+  .ver-list{font-size:13px}
+  .ver-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f5f9}
+  .ver-row:last-child{border:none}
+  .trace{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+  .trace .node{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+  .trace .arrow{color:#94a3b8}
+  .stat{display:flex;gap:22px}
+  .stat .s b{display:block;font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+  .stat .s span{font-size:12px;color:var(--gray)}
+  .empty{padding:36px;text-align:center;color:#94a3b8;font-size:13px}
+  .watermark{position:fixed;right:16px;bottom:12px;font-size:11px;color:#94a3b8;z-index:50}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div class="login-wrap" id="login">
+  <div class="login-box">
+    <div class="login-left">
+      <div>
+        <h1>科研论文原始数据<br>汇交管理平台</h1>
+        <p style="margin-top:14px">论文 · 材料 · 实验 · 确认 · 审核 · 共享<br>全过程留痕，一次汇交一个快照</p>
+      </div>
+      <p>信息与计算技术研究所<br>界面原型 V1.0（演示数据）</p>
+    </div>
+    <div class="login-right">
+      <h2>选择演示身份</h2>
+      <div class="sub">原型不校验密码；不同身份进入后可见的菜单与操作按钮不同，用于演示权限边界。</div>
+      <div class="role-pick" id="rolePick"></div>
+      <button class="btn btn-primary" style="width:100%;height:38px;justify-content:center"
+              onclick="doLogin()">进入系统</button>
+      <div class="notice info" style="margin-top:18px">
+        <div>演示主线：① 负责人发起确认 → ② 4 位作者逐人确认（3/4 时不能提交）→ ③ 提交送审 →
+          ④ 管理员受理 → ⑤ 以“缺关键软件版本”退回 → ⑥ 建第二批补齐后归档，回查第一批次仍显示当时材料。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主体 ============ -->
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand"><b>汇交管理平台</b><span>信息与计算技术研究所</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">原型 V1.0 · 演示数据<br>数据来源：批次快照</div>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <div class="crumb" id="crumb"></div>
+      <div class="top-right">
+        <span class="small muted">当前身份</span>
+        <span class="badge b-blue" id="roleBadge"></span>
+        <div class="who"><div class="avatar" id="ava">—</div><span id="whoName">—</span></div>
+        <button class="btn btn-sm" onclick="logout()">切换身份</button>
+      </div>
+    </div>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="watermark">界面原型 · 科研论文原始数据汇交管理平台</div>
+
+<script>
+/* =====================================================================
+   1. 演示数据（一个研究所、一篇 4 作者论文、一个非作者数据使用者）
+   ===================================================================== */
+const P = {
+  1:{id:1,staff:'R2011011',name:'王建国',type:'INTERNAL',title:'研究员',roles:['INSTITUTE_ADMIN']},
+  2:{id:2,staff:'R2017032',name:'李明远',type:'INTERNAL',title:'副研究员',roles:['PAPER_OWNER']},
+  3:{id:3,staff:'R2020045',name:'张倩',type:'INTERNAL',title:'助理研究员',roles:['CO_AUTHOR']},
+  4:{id:4,staff:'R2021018',name:'陈浩',type:'INTERNAL',title:'工程师',roles:['CO_AUTHOR','MAINTAINER']},
+  5:{id:5,staff:'EXT-2024-007',name:'周文彬',type:'EXTERNAL',title:'外单位合作者',roles:['CO_AUTHOR']},
+  6:{id:6,staff:'R2022003',name:'孙悦',type:'INTERNAL',title:'研究生',roles:['DATA_USER']}
+};
+const ROLE_CN = {INSTITUTE_ADMIN:'研究所管理员',PAPER_OWNER:'论文负责人',CO_AUTHOR:'共同作者',
+                 MAINTAINER:'授权维护成员',DATA_USER:'数据使用者'};
+const ST = {
+  DRAFT:['草稿','b-gray'], PENDING_AUTHORS:['待共同作者确认','b-amber'],
+  AUTHORS_CONFIRMED:['确认完成待提交','b-blue'], PENDING_REVIEW:['待管理员审核','b-violet'],
+  IN_REVIEW:['审核中','b-violet'], OBJECTION:['存在异议','b-red'], REJECTED:['退回修改','b-red'],
+  WITHDRAWN:['已撤回','b-gray'], ARCHIVED:['已归档','b-green']
+};
+const CTRL = {
+  INSTITUTE_ADMIN:'研究所管理员',PAPER_OWNER:'论文负责人',CO_AUTHOR:'共同作者',
+  MAINTAINER:'授权维护成员',DATA_USER:'数据使用者'
+};
+
+const DB = {
+  inst:{code:'IICT-001',name:'信息与计算技术研究所',admin:1},
+  paper:{
+    id:1, title:'基于图注意力网络的蛋白质相互作用预测方法',
+    journal:'Briefings in Bioinformatics', doi:'10.1093/bib/bbad217',
+    keywords:'蛋白质相互作用；图神经网络；注意力机制；可解释性',
+    abstract:'提出一种融合残基级注意力的图神经网络模型 GAT-PPI，在三个公开数据集上相较基线提升 4.2% 的 AUC，并给出注意力权重对关键残基的可解释性分析。',
+    level:'PUBLIC', level_cn:'公开', status:'PUBLISHED', status_cn:'已发表',
+    owner:2, created:'2026-09-12'
+  },
+  authors:[{pid:2,order:1,corr:true,type:'INTERNAL'},
+           {pid:3,order:2,corr:false,type:'INTERNAL'},
+           {pid:4,order:3,corr:false,type:'INTERNAL'},
+           {pid:5,order:4,corr:false,type:'EXTERNAL'}],
+  materials:[
+    {id:1,name:'论文最终发表稿',type:'PAPER_FINAL',type_cn:'论文最终发表稿'},
+    {id:2,name:'预处理与训练脚本',type:'CODE',type_cn:'代码'},
+    {id:3,name:'原始相互作用数据',type:'RAW_DATA',type_cn:'原始数据'},
+    {id:4,name:'数据字段说明',type:'DATA_DICT',type_cn:'数据字典'},
+    {id:5,name:'实验配置',type:'CONFIG',type_cn:'配置'},
+    {id:6,name:'训练运行日志',type:'RUN_LOG',type_cn:'运行日志'},
+    {id:7,name:'消融实验结果',type:'RESULT',type_cn:'实验结果'},
+    {id:8,name:'模型结构图',type:'FIGURE',type_cn:'图表'}
+  ],
+  versions:[
+    {id:11,mid:1,no:'v3',fn:'GAT-PPI_final.pdf',size:'2.4 MB',sha:'9f2c…a7e1',up:'2026-11-02',by:2,level:'PUBLIC'},
+    {id:12,mid:1,no:'v2',fn:'GAT-PPI_revised.pdf',size:'2.3 MB',sha:'4b81…c902',up:'2026-10-18',by:2,level:'PUBLIC'},
+    {id:21,mid:2,no:'v2',fn:'train_gatppi.py',size:'38 KB',sha:'7d10…33af',up:'2026-10-20',by:4,level:'RESTRICTED'},
+    {id:22,mid:2,no:'v1',fn:'train_v1.py',size:'31 KB',sha:'1c55…9e08',up:'2026-10-02',by:4,level:'RESTRICTED'},
+    {id:31,mid:3,no:'v1',fn:'ppi_raw_2026.tar.gz',size:'1.8 GB',sha:'b3e7…5d41',up:'2026-10-02',by:4,level:'RESTRICTED'},
+    {id:41,mid:4,no:'v1',fn:'data_dictionary.xlsx',size:'86 KB',sha:'c9a2…7f10',up:'2026-10-02',by:4,level:'INTERNAL'},
+    {id:51,mid:5,no:'v1',fn:'config.yaml',size:'4 KB',sha:'88fe…2b6c',up:'2026-10-02',by:4,level:'INTERNAL'},
+    {id:61,mid:6,no:'v1',fn:'run_20261012.log',size:'512 KB',sha:'fa31…0c77',up:'2026-10-12',by:4,level:'INTERNAL'},
+    {id:71,mid:7,no:'v1',fn:'ablation_results.csv',size:'24 KB',sha:'2e90…bd13',up:'2026-10-13',by:2,level:'PUBLIC'},
+    {id:81,mid:8,no:'v1',fn:'model_arch.png',size:'340 KB',sha:'63c1…a25e',up:'2026-10-05',by:2,level:'PUBLIC'}
+  ],
+  batches:[
+    {id:1,no:1,status:'REJECTED',started:'2026-10-25 09:10',opened_by:2,
+     submitted:'2026-10-28 16:40',reviewer:1,decided:'2026-10-30 10:05',
+     comment:'缺少关键软件版本说明：训练环境中的 PyTorch 版本与 CUDA 版本未在配置文件中记录，无法复现训练结果，请补齐后重新汇交。',
+     versions:[11,21,31,41,51,61,71],
+     confirm:{2:'CONFIRMED',3:'CONFIRMED',4:'CONFIRMED',5:'CONFIRMED'},
+     env:'Python 3.10 / PyTorch 2.0（未记录 CUDA）/ 单卡 A100 40G'},
+    {id:2,no:2,status:'PENDING_AUTHORS',started:'2026-11-05 14:20',opened_by:2,
+     submitted:null,reviewer:null,decided:null,comment:'',
+     versions:[11,21,31,41,51,61,71,81],
+     confirm:{2:'CONFIRMED',3:'CONFIRMED',4:'CONFIRMED'},
+     env:'Python 3.10.12 / PyTorch 2.0.1+cu118 / CUDA 11.8 / A100 40GB ×1'}
+  ],
+  history:[
+    {bid:1,pid:2,act:'CONFIRM',at:'2026-10-25 09:40',reason:''},
+    {bid:1,pid:3,act:'CONFIRM',at:'2026-10-25 11:02',reason:''},
+    {bid:1,pid:4,act:'CONFIRM',at:'2026-10-26 08:31',reason:''},
+    {bid:1,pid:5,act:'CONFIRM',at:'2026-10-27 15:12',reason:''},
+    {bid:1,pid:2,act:'SUBMIT',at:'2026-10-28 16:40',reason:''},
+    {bid:1,pid:1,act:'REJECT',at:'2026-10-30 10:05',reason:'缺少关键软件版本说明'},
+    {bid:2,pid:2,act:'CONFIRM',at:'2026-11-05 14:55',reason:''},
+    {bid:2,pid:3,act:'CONFIRM',at:'2026-11-06 09:20',reason:''},
+    {bid:2,pid:4,act:'CONFIRM',at:'2026-11-06 17:05',reason:''}
+  ],
+  exps:[{id:1,name:'GAT-PPI 消融实验',goal:'验证注意力模块与残基级特征的贡献',
+         metric:'AUC / F1 / MCC'}],
+  runs:[
+    {id:1,exp:1,date:'2026-10-12 03:00',code:21,data:31,log:61,status:'SUCCESS',
+     params:'lr=1e-3, bs=32, epochs=200, heads=8',hw:'A100 40GB ×1',
+     sw:'Python 3.10.12 / PyTorch 2.0.1+cu118 / CUDA 11.8',by:4},
+    {id:2,exp:1,date:'2026-10-02 21:30',code:22,data:31,log:61,status:'SUCCESS',
+     params:'lr=1e-3, bs=64, epochs=150',hw:'A100 40GB ×1',
+     sw:'Python 3.10.12 / PyTorch 2.0.0 / CUDA 11.7',by:4}
+  ],
+  results:[{id:1,run:1,ver:71,fig:'Fig.3',summary:'去掉注意力模块后 AUC 下降 3.1%',
+            conclusion:'注意力模块为主要增益来源'}],
+  requests:[
+    {id:1,pid:6,ver:21,reason:'复现论文中的训练流程，用于课程实验对比',status:'APPROVED',
+     at:'2026-11-08',decided:'2026-11-09',by:1,valid:'2026-12-09',downloads:2},
+    {id:2,pid:6,ver:31,reason:'需要原始数据做负样本采样策略的对比实验',status:'PENDING',
+     at:'2026-11-10',decided:null,by:null,valid:null,downloads:0}
+  ],
+  grants:[{id:1,req:1,pid:6,ver:21,from:'2026-11-09',to:'2026-12-09',revoked:null,downloads:2}],
+  logs:[
+    {at:'2026-10-30 10:05',who:1,act:'REJECT_BATCH',target:'批次 #1',detail:'退回修改：缺少关键软件版本说明'},
+    {at:'2026-11-05 14:20',who:2,act:'OPEN_BATCH',target:'批次 #2',detail:'冻结 8 个材料版本、1 次实验环境'},
+    {at:'2026-11-09 10:12',who:1,act:'APPROVE_REQUEST',target:'申请 #1',detail:'授权 代码 v2（有效期 30 天）'},
+    {at:'2026-11-09 15:40',who:6,act:'DOWNLOAD',target:'代码 v2',detail:'第 1 次下载，SHA-256 校验通过'},
+    {at:'2026-11-09 16:02',who:6,act:'DOWNLOAD_DENIED',target:'原始数据 v1',detail:'无有效授权，已拒绝并留痕'}
+  ]
+};
+
+/* =====================================================================
+   2. 会话与工具
+   ===================================================================== */
+let S = {pid:null};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const me = () => P[S.pid];
+const has = (r) => me().roles.includes(r);
+const isAdmin = () => has('INSTITUTE_ADMIN');
+const isOwner = () => DB.paper.owner === S.pid;
+const isAuthor = () => DB.authors.some(a => a.pid === S.pid);
+const isMaintainer = () => has('MAINTAINER');
+const curBatch = () => DB.batches.find(b => ['DRAFT','PENDING_AUTHORS','AUTHORS_CONFIRMED','PENDING_REVIEW','IN_REVIEW'].includes(b.status)) || DB.batches[DB.batches.length-1];
+const batchById = (id) => DB.batches.find(b => b.id === +id);
+const verById = (id) => DB.versions.find(v => v.id === +id);
+const matOf = (v) => DB.materials.find(m => m.id === v.mid);
+const confirmCount = (b) => DB.authors.filter(a => b.confirm[a.pid] === 'CONFIRMED').length;
+const pname = (pid) => P[pid].name;
+const badge = (st) => `<span class="badge ${ST[st][1]}"><i class="dot"></i>${ST[st][0]}</span>`;
+
+function toast(msg, err) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'toast on' + (err ? ' err' : '');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.className = 'toast', 2600);
+}
+function log(who, act, target, detail) {
+  DB.logs.unshift({at: nowStr(), who, act, target, detail});
+}
+function nowStr() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function openModal(html) { $('modal').innerHTML = html; $('mask').classList.add('on'); }
+function closeModal() { $('mask').classList.remove('on'); }
+$('mask').onclick = (e) => { if (e.target.id === 'mask') closeModal(); };
+
+/* =====================================================================
+   3. 路由与导航
+   ===================================================================== */
+const MENU = [
+  {g:'我的工作'},
+  {r:'todo', t:'我的待办', i:'◉', roles:['ALL']},
+  {r:'papers', t:'论文与材料', i:'▤', roles:['ALL']},
+  {g:'汇交与审核', admin:true},
+  {r:'review', t:'审核看板', i:'✓', roles:['INSTITUTE_ADMIN']},
+  {r:'share', t:'共享与授权', i:'⇩', roles:['ALL']},
+  {r:'requests', t:'申请审批', i:'⚖', roles:['INSTITUTE_ADMIN']},
+  {g:'追溯与留痕'},
+  {r:'exp', t:'实验与追溯', i:'⌁', roles:['ALL']},
+  {r:'archive', t:'归档查看', i:'▣', roles:['ALL']},
+  {r:'audit', t:'操作审计', i:'☰', roles:['INSTITUTE_ADMIN']}
+];
+function renderNav(cur) {
+  const groups = [];
+  let g = null;
+  MENU.forEach(m => {
+    if (m.g) { g = {t: m.g, items: []}; groups.push(g); }
+    else if (g) g.items.push(m);
+  });
+  $('nav').innerHTML = groups.map(gr => {
+    const items = gr.items.filter(m => m.roles[0] === 'ALL' || m.roles.some(r => has(r)))
+      .map(m => `<a href="#${m.r}" class="${cur === m.r ? 'on' : ''}"><i>${m.i}</i>${m.t}</a>`).join('');
+    return items ? `<div class="nav-group">${gr.t}</div>${items}` : '';
+  }).join('');
+}
+function logout() { location.hash = ''; S = {pid:null}; $('app').classList.remove('on'); $('login').style.display = 'flex'; }
+
+/* =====================================================================
+   4. 页面
+   ===================================================================== */
+const V = {};
+
+/* ---------- 4.1 我的待办 ---------- */
+V.todo = () => {
+  const b = curBatch();
+  const myConf = b.confirm[S.pid];
+  const cards = [];
+  if (isAuthor() && b.status === 'PENDING_AUTHORS') {
+    const done = myConf === 'CONFIRMED';
+    cards.push(`<div class="card"><div class="card-h"><b>待我确认的汇交批次</b>
+      <span class="tip">作者身份产生的待办，与角色权限无关</span></div><div class="card-b">
+      <div style="display:flex;align-items:flex-start;gap:20px">
+        <div style="flex:1">
+          <div style="font-size:15px;color:#1f3a5f;font-weight:600;margin-bottom:6px">
+            ${esc(DB.paper.title)}</div>
+          <div class="kv" style="margin-top:10px">
+            <div class="k">批次</div><div class="v">第 ${b.no} 轮 · 发起于 ${b.started}</div>
+            <div class="k">我的顺序</div><div class="v">第 ${DB.authors.find(a=>a.pid===S.pid).order} 作者
+              ${DB.authors.find(a=>a.pid===S.pid).corr?'（通讯作者）':''}</div>
+            <div class="k">确认进度</div><div class="v">${confirmCount(b)} / ${DB.authors.length} 位作者已确认</div>
+          </div>
+        </div>
+        <div style="text-align:center;padding:0 6px">
+          ${done?'<span class="badge b-green"><i class="dot"></i>我已确认</span>'
+                :'<span class="badge b-amber"><i class="dot"></i>待我确认</span>'}
+          <div style="margin-top:12px"><a class="btn btn-primary" href="#confirm/${b.id}">
+            ${done?'查看确认详情':'去确认'}</a></div>
+        </div>
+      </div></div></div>`);
+  }
+  if (isOwner() && (b.status === 'PENDING_AUTHORS' || b.status === 'AUTHORS_CONFIRMED')) {
+    const full = confirmCount(b) === DB.authors.length;
+    cards.push(`<div class="card"><div class="card-h"><b>待我提交送审</b>
+      <span class="tip">负责人身份产生的待办</span></div><div class="card-b">
+      <div style="display:flex;align-items:center;gap:20px">
+        <div style="flex:1">
+          <div style="font-size:15px;color:#1f3a5f;font-weight:600">第 ${b.no} 轮汇交 · ${ST[b.status][0]}</div>
+          <div class="small muted" style="margin-top:6px">
+            确认进度 ${confirmCount(b)} / ${DB.authors.length}；
+            ${full?'<b style="color:#0f766e">全员已确认，可以提交</b>':'尚有作者未确认，提交按钮不可用'}
+          </div>
+        </div>
+        <a class="btn" href="#batch/${b.id}">查看批次</a>
+        <button class="btn btn-primary" ${full?'':'disabled'}
+          onclick="submitBatch(${b.id})" title="${full?'':'存在未确认作者，后端同样会拒绝'}">提交送审</button>
+      </div></div></div>`);
+  }
+  if (isAdmin()) {
+    const pend = DB.batches.filter(x => x.status === 'PENDING_REVIEW' || x.status === 'IN_REVIEW');
+    cards.push(`<div class="card"><div class="card-h"><b>待我受理/审核</b>
+      <span class="tip">管理员身份产生的待办</span></div><div class="card-b">
+      ${pend.length ? `<table class="tb"><thead><tr><th>论文</th><th>批次</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
+        <tbody>${pend.map(x=>`<tr><td>${esc(DB.paper.title)}</td><td>第 ${x.no} 轮</td>
+        <td>${badge(x.status)}</td><td class="num">${x.submitted}</td>
+        <td><a class="btn btn-sm" href="#review">去审核</a></td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">暂无待受理批次</div>'}
+      </div></div>`);
+  }
+  if (has('DATA_USER')) {
+    const mine = DB.requests.filter(r => r.pid === S.pid);
+    cards.push(`<div class="card"><div class="card-h"><b>我的访问申请</b></div><div class="card-b">
+      ${mine.length?`<table class="tb"><thead><tr><th>申请材料</th><th>版本</th><th>状态</th><th>有效期</th><th>操作</th></tr></thead><tbody>
+        ${mine.map(r=>`<tr><td>${esc(matOf(verById(r.ver)).name)}</td><td class="mono">${verById(r.ver).no}</td>
+        <td>${r.status==='APPROVED'?'<span class="badge b-green"><i class="dot"></i>已通过</span>'
+             :r.status==='PENDING'?'<span class="badge b-amber"><i class="dot"></i>审批中</span>'
+             :'<span class="badge b-red"><i class="dot"></i>已拒绝</span>'}</td>
+        <td class="num">${r.valid||'—'}</td><td>${r.status==='APPROVED'?`<a class="btn btn-sm" href="#share">下载</a>`:'<span class="muted small">—</span>'}</td></tr>`).join('')}
+        </tbody></table>`:'<div class="empty">暂无申请</div>'}
+      </div></div>`);
+  }
+  if (!cards.length) cards.push('<div class="card"><div class="empty">当前身份没有待办事项</div></div>');
+  return `<div class="page-head"><h2>我的待办</h2>
+    <div class="desc">所有卡片均由“角色 ∧ 与论文的关系 ∧ 批次状态”三个条件算出</div></div>
+    <div class="notice info" style="margin-bottom:16px"><div>
+      当前身份：<b>${ROLE_CN[me().roles[0]]}</b>${me().roles.length>1?'（兼 '+me().roles.slice(1).map(r=>ROLE_CN[r]).join('、')+'）':''}；
+      是否为作者：<b>${isAuthor()?'是':'否'}</b>；是否为负责人：<b>${isOwner()?'是':'否'}</b>。
+      切换身份可以直观看到“作者身份不含管理权”“访问授权不产生作者身份”。</div></div>
+    ${cards.join('')}`;
+};
+
+/* ---------- 4.2 论文列表 ---------- */
+V.papers = () => {
+  const b = curBatch();
+  return `<div class="page-head"><h2>论文与材料</h2><div class="desc">研究所内全部论文；当前批次状态由 v_submission_overview 视图提供</div></div>
+  <div class="card"><div class="card-b" style="display:flex;gap:12px;align-items:center">
+    <input type="text" placeholder="按标题 / 作者 / DOI 搜索" style="max-width:320px">
+    <select style="max-width:150px"><option>全部状态</option><option>汇交中</option><option>已归档</option></select>
+    <button class="btn">查询</button>
+    <span class="muted small" style="margin-left:auto">共 1 篇（原型仅演示 1 篇 4 作者论文）</span>
+  </div></div>
+  <div class="card"><table class="tb"><thead><tr>
+    <th>论文</th><th>负责人</th><th>作者</th><th>当前批次</th><th>确认进度</th><th>审核状态</th><th>最近更新</th><th>操作</th>
+  </tr></thead><tbody>
+    <tr>
+      <td><a href="#paper/1" style="font-weight:600">${esc(DB.paper.title)}</a>
+        <div class="small muted" style="margin-top:3px">${esc(DB.paper.journal)} · DOI ${DB.paper.doi}</div></td>
+      <td>${pname(DB.paper.owner)}</td>
+      <td><span class="badge b-gray">${DB.authors.length} 位</span></td>
+      <td>第 ${b.no} 轮</td>
+      <td><b>${confirmCount(b)} / ${DB.authors.length}</b></td>
+      <td>${badge(b.status)}</td>
+      <td class="num">2026-11-06 17:05</td>
+      <td><a class="btn btn-sm" href="#paper/1">详情</a></td>
+    </tr>
+  </tbody></table></div>`;
+};
+
+/* ---------- 4.3 论文详情 ---------- */
+V.paper = (id) => {
+  const b = curBatch();
+  const p = DB.paper;
+  const rows = DB.authors.map(a => {
+    const c = b.confirm[a.pid];
+    const st = c === 'CONFIRMED' ? '<span class="badge b-green"><i class="dot"></i>已确认</span>'
+             : c === 'OBJECTION' ? '<span class="badge b-red"><i class="dot"></i>有异议</span>'
+             : '<span class="badge b-gray"><i class="dot"></i>未确认</span>';
+    return `<tr><td class="num">${a.order}</td><td>${pname(a.pid)}${a.pid===S.pid?' <span class="tag">我</span>':''}
+      ${a.corr?' <span class="tag">通讯</span>':''}</td>
+      <td><span class="badge ${a.type==='EXTERNAL'?'b-amber':'b-gray'}">${a.type==='EXTERNAL'?'外部':'内部'}</span></td>
+      <td class="mono">${P[a.pid].staff}</td><td>${st}</td></tr>`;
+  }).join('');
+  const vers = b.versions.map(vi => {
+    const v = verById(vi), m = matOf(v);
+    return `<div class="ver-row"><span class="tag" style="margin:0">${m.type_cn}</span>
+      <span style="flex:1">${esc(m.name)}</span>
+      <span class="mono">${v.no}</span>
+      <span class="small muted">${esc(v.fn)} · ${v.size}</span>
+      <span class="badge ${v.level==='PUBLIC'?'b-green':'b-gray'}">${v.level==='PUBLIC'?'公开':'受限'}</span>
+      <span class="small muted">${v.up} · ${pname(v.by)}</span></div>`;
+  }).join('');
+  const hist = DB.batches.map(x => `<div class="tl-item ${x.status==='ARCHIVED'?'ok':x.status==='REJECTED'?'bad':''}">
+      <div><b>第 ${x.no} 轮</b> ${badge(x.status)}</div>
+      <div class="t">发起 ${x.started}${x.submitted?' · 提交 '+x.submitted:''}${x.decided?' · 结论 '+x.decided:''}</div>
+      ${x.comment?`<div class="small" style="margin-top:4px;color:#92400e">审核意见：${esc(x.comment)}</div>`:''}
+      <div style="margin-top:6px"><a class="btn btn-sm" href="#batch/${x.id}">查看批次快照</a></div>
+    </div>`).join('');
+  return `<div class="page-head"><h2>论文详情</h2><div class="desc">${esc(p.title)}</div></div>
+  <div class="grid-32">
+    <div>
+      <div class="card"><div class="card-h"><b>基本信息</b>
+        <span class="tip">当前实时值（仅草稿阶段可改）</span></div><div class="card-b">
+        <div class="kv">
+          <div class="k">标题</div><div class="v">${esc(p.title)}</div>
+          <div class="k">期刊</div><div class="v">${esc(p.journal)}</div>
+          <div class="k">DOI</div><div class="v mono">${p.doi}</div>
+          <div class="k">关键词</div><div class="v">${esc(p.keywords)}</div>
+          <div class="k">摘要</div><div class="v">${esc(p.abstract)}</div>
+          <div class="k">公开级别</div><div class="v"><span class="badge b-green">${p.level_cn}</span></div>
+          <div class="k">发表状态</div><div class="v">${p.status_cn}</div>
+          <div class="k">负责人</div><div class="v">${pname(p.owner)}</div>
+        </div></div></div>
+      <div class="card"><div class="card-h"><b>作者名单与确认状态</b>
+        <span class="tip">顺序不可重复、同一人不可重复署名（唯一约束）</span></div>
+        <table class="tb"><thead><tr><th>顺序</th><th>作者</th><th>类型</th><th>工号</th>
+        <th>本批次确认</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="card"><div class="card-h"><b>材料版本（本批次冻结清单）</b>
+        <span class="tip">${b.versions.length} 个版本，新版本只能新增</span></div>
+        <div class="card-b"><div class="ver-list">${vers}</div></div></div>
+    </div>
+    <div>
+      <div class="card"><div class="card-h"><b>汇交历史</b></div><div class="card-b">
+        <div class="timeline">${hist}</div></div></div>
+      <div class="card"><div class="card-h"><b>可用操作（按身份计算）</b></div><div class="card-b">
+        ${isOwner()?`<a class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:8px"
+           href="#batch/${b.id}">管理当前批次</a>`:''}
+        <a class="btn" style="width:100%;justify-content:center;margin-bottom:8px" href="#exp">查看实验追溯</a>
+        <a class="btn" style="width:100%;justify-content:center" href="#archive">查看归档批次</a>
+        <div class="small muted" style="margin-top:10px">看不到“发起确认”说明你不是负责人；
+          看不到“审核”说明你不是管理员。按钮隐藏只是体验，后端同样校验。</div>
+      </div></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 4.4 批次详情 ---------- */
+V.batch = (id) => {
+  const b = batchById(id);
+  const idx = {PENDING_AUTHORS:1,AUTHORS_CONFIRMED:2,PENDING_REVIEW:2,IN_REVIEW:3,ARCHIVED:4,REJECTED:3}[b.status] ?? 1;
+  const step = (n,t) => `<div class="step ${n<idx?'done':n===idx?'cur':''}"><span>${n<idx?'✓':n}</span><b>${t}</b></div>`;
+  const full = confirmCount(b) === DB.authors.length;
+  const authors = DB.authors.map(a => {
+    const c = b.confirm[a.pid];
+    return `<div class="author-chip"><div class="no">${a.order}</div>
+      <div style="flex:1"><b>${pname(a.pid)}</b> ${a.corr?'<span class="tag">通讯</span>':''}
+        <span class="small muted">${a.type==='EXTERNAL'?'外部作者':'内部'}</span></div>
+      ${c==='CONFIRMED'?'<span class="badge b-green"><i class="dot"></i>已确认</span>':
+        c==='OBJECTION'?'<span class="badge b-red"><i class="dot"></i>已提异议</span>':
+        '<span class="badge b-amber"><i class="dot"></i>待确认</span>'}</div>`;
+  }).join('');
+  const acts = [];
+  if (isOwner() && ['PENDING_AUTHORS','AUTHORS_CONFIRMED'].includes(b.status)) {
+    acts.push(`<button class="btn btn-primary" ${full?'':'disabled'} onclick="submitBatch(${b.id})">
+      提交送审</button>`);
+    acts.push(`<button class="btn btn-danger" onclick="withdrawBatch(${b.id})">撤回批次</button>`);
+  }
+  if (isAdmin() && b.status === 'PENDING_REVIEW') {
+    acts.push(`<button class="btn btn-primary" onclick="acceptBatch(${b.id})">受理</button>`);
+  }
+  if (isAdmin() && b.status === 'IN_REVIEW') {
+    acts.push(`<button class="btn btn-primary" onclick="reviewModal(${b.id},'APPROVE')">通过并归档</button>`);
+    acts.push(`<button class="btn btn-danger" onclick="reviewModal(${b.id},'REJECT')">退回修改</button>`);
+  }
+  return `<div class="page-head"><h2>汇交批次 · 第 ${b.no} 轮</h2>
+    <div class="desc">${badge(b.status)} 发起于 ${b.started}</div></div>
+  <div class="card"><div class="card-b"><div class="steps">
+    ${step(1,'发起确认')}${step(2,'作者确认')}${step(3,'送审受理')}${step(4,'审核结论')}${step(5,'归档')}
+  </div></div></div>
+  <div class="grid-32"><div>
+    <div class="card"><div class="card-h"><b>快照信息（冻结于 ${b.started}）</b>
+      <span class="tip">此处展示的是批次快照，不是论文当前值</span></div><div class="card-b">
+      <div class="kv">
+        <div class="k">批次</div><div class="v">第 ${b.no} 轮 · 发起人 ${pname(b.opened_by)}</div>
+        <div class="k">冻结标题</div><div class="v">${esc(DB.paper.title)}</div>
+        <div class="k">冻结公开级别</div><div class="v">${DB.paper.level_cn}</div>
+        <div class="k">材料版本</div><div class="v">${b.versions.length} 个（见下方清单）</div>
+        <div class="k">实验环境</div><div class="v mono">${esc(b.env)}</div>
+        <div class="k">提交时间</div><div class="v">${b.submitted||'—（尚未提交）'}</div>
+        <div class="k">审核人 / 结论</div><div class="v">${b.reviewer?pname(b.reviewer):'—'} ${b.decided||''}</div>
+      </div>
+      ${b.comment?`<div class="notice warn" style="margin-top:14px"><div><b>审核意见：</b>${esc(b.comment)}</div></div>`:''}
+      </div></div>
+    <div class="card"><div class="card-h"><b>作者确认进度</b>
+      <span class="tip">${confirmCount(b)} / ${DB.authors.length} 已确认</span></div>
+      <div class="card-b">${authors}</div>
+      ${full?'':`<div class="card-b" style="padding-top:0"><div class="notice warn"><div>
+        还有 ${DB.authors.length-confirmCount(b)} 位作者未确认，提交接口会返回 E4001（确认不完整），
+        即使绕过前端直接调用也一样。</div></div></div>`}
+    </div>
+    <div class="card"><div class="card-h"><b>操作</b></div><div class="card-b" style="display:flex;gap:10px">
+      ${acts.length?acts.join(''):'<span class="muted small">当前身份/状态无可用操作</span>'}
+    </div></div>
+  </div><div>
+    <div class="card"><div class="card-h"><b>冻结的材料清单</b></div><div class="card-b"><div class="ver-list">
+      ${b.versions.map(vi=>{const v=verById(vi),m=matOf(v);
+        return `<div class="ver-row"><span class="tag" style="margin:0">${m.type_cn}</span>
+        <span style="flex:1">${esc(m.name)}</span><span class="mono">${v.no}</span></div>`}).join('')}
+    </div></div></div>
+    <div class="card"><div class="card-h"><b>确认与操作留痕</b></div><div class="card-b"><div class="timeline">
+      ${DB.history.filter(h=>h.bid===b.id).map(h=>`<div class="tl-item ok"><div>
+        <b>${pname(h.pid)}</b> ${({CONFIRM:'确认',WITHDRAW:'撤回确认',OBJECT:'提出异议',SUBMIT:'提交送审',
+          ACCEPT:'受理',APPROVE:'通过归档',REJECT:'退回修改'})[h.act]||h.act}</div>
+        <div class="t">${h.at}${h.reason?' · '+esc(h.reason):''}</div></div>`).join('')||'<div class="muted small">暂无</div>'}
+    </div></div></div>
+  </div></div>`;
+};
+
+/* ---------- 4.5 作者确认页（读快照） ---------- */
+V.confirm = (id) => {
+  const b = batchById(id);
+  const mine = DB.authors.find(a => a.pid === S.pid);
+  if (!isAuthor()) {
+    return `<div class="page-head"><h2>作者确认</h2></div>
+      <div class="card"><div class="empty">你不是本批次作者名单中的作者，无法进入确认页。
+      这就是“确认记录必须对应本批次名单内作者”的界面表现；后端同样会以复合外键拒绝。</div></div>`;
+  }
+  const c = b.confirm[S.pid];
+  const ro = !['PENDING_AUTHORS'].includes(b.status);
+  const vers = b.versions.map(vi => { const v = verById(vi), m = matOf(v);
+    return `<div class="ver-row"><span class="tag" style="margin:0">${m.type_cn}</span>
+      <span style="flex:1">${esc(m.name)}</span><span class="mono">${v.no}</span>
+      <span class="small muted">${esc(v.fn)}</span>
+      <span class="badge ${v.level==='PUBLIC'?'b-green':'b-gray'}">${v.level==='PUBLIC'?'公开':'受限'}</span></div>`;
+  }).join('');
+  return `<div class="page-head"><h2>作者确认</h2>
+    <div class="desc">以 <b>${pname(S.pid)}</b> 本人身份确认第 ${b.no} 轮汇交</div></div>
+  <div class="notice info" style="margin-bottom:16px"><div>
+    <b>你看到的是批次快照</b>：标题、作者名单、材料清单、实验环境均在 ${b.started} 冻结。
+    之后负责人再改论文，本页内容也不会变——审核员看到的与你现在看到的一致。</div></div>
+  <div class="grid-32"><div>
+    <div class="card"><div class="card-h"><b>本次汇交内容</b></div><div class="card-b">
+      <div class="kv">
+        <div class="k">论文标题</div><div class="v">${esc(DB.paper.title)}</div>
+        <div class="k">期刊 / DOI</div><div class="v">${esc(DB.paper.journal)} · ${DB.paper.doi}</div>
+        <div class="k">公开级别</div><div class="v">${DB.paper.level_cn}</div>
+        <div class="k">作者名单</div><div class="v">${DB.authors.map(a=>pname(a.pid)).join('、')}</div>
+        <div class="k">我的署名位置</div><div class="v">第 ${mine.order} 作者${mine.corr?'（通讯作者）':''}</div>
+        <div class="k">实验环境</div><div class="v mono">${esc(b.env)}</div>
+      </div>
+      <div style="margin-top:14px"><b class="small">材料版本清单（${b.versions.length} 个）</b>
+        <div class="ver-list" style="margin-top:6px">${vers}</div></div>
+    </div></div>
+    <div class="card"><div class="card-h"><b>我的表态</b>
+      <span class="tip">${ro?'批次已离开待确认阶段，不可再变更表态':'确认后仍可在提交前撤回'}</span></div>
+      <div class="card-b">
+      ${c==='CONFIRMED'?`<div class="notice ok"><div>你已于 2026-11-06 17:05 确认本批次。</div></div>`
+        :'<div class="notice warn"><div>你尚未确认本批次。</div></div>'}
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn btn-primary" ${ro||c==='CONFIRMED'?'disabled':''} onclick="doConfirm(${b.id})">确认</button>
+        <button class="btn" ${ro||c!=='CONFIRMED'?'disabled':''} onclick="doWithdrawConfirm(${b.id})">撤回确认</button>
+        <button class="btn btn-danger" ${ro?'disabled':''} onclick="objectModal(${b.id})">提出异议</button>
+      </div>
+      <div class="small muted" style="margin-top:12px">
+        撤回后即使原本已全员确认，批次也会退回“待共同作者确认”，需要重新收齐。</div>
+      </div></div>
+  </div><div>
+    <div class="card"><div class="card-h"><b>确认状态一览</b></div><div class="card-b">
+      ${DB.authors.map(a=>`<div class="author-chip"><div class="no">${a.order}</div>
+        <div style="flex:1">${pname(a.pid)}${a.pid===S.pid?' <span class="tag">我</span>':''}</div>
+        ${b.confirm[a.pid]==='CONFIRMED'?'<span class="badge b-green"><i class="dot"></i>已确认</span>'
+          :'<span class="badge b-gray"><i class="dot"></i>未确认</span>'}</div>`).join('')}
+    </div></div>
+    <div class="card"><div class="card-h"><b>提醒</b></div><div class="card-b small muted">
+      确认只代表“我认可本次汇交的作者署名与材料版本”，不代表材料公开；
+      公开范围由负责人在发起时选择，并可另行通过访问授权控制。
+    </div></div>
+  </div></div>`;
+};
+
+/* ---------- 4.6 审核看板 ---------- */
+V.review = () => {
+  const list = DB.batches.filter(b => ['PENDING_REVIEW','IN_REVIEW','REJECTED','ARCHIVED'].includes(b.status));
+  return `<div class="page-head"><h2>审核看板</h2>
+    <div class="desc">管理员专用；审核结论必须填意见，并自动写入审计日志</div></div>
+  <div class="card"><div class="stat" style="padding:18px 20px">
+    <div class="s"><b>${DB.batches.filter(b=>b.status==='PENDING_REVIEW').length}</b><span>待受理</span></div>
+    <div class="s"><b>${DB.batches.filter(b=>b.status==='IN_REVIEW').length}</b><span>审核中</span></div>
+    <div class="s"><b>${DB.batches.filter(b=>b.status==='REJECTED').length}</b><span>已退回</span></div>
+    <div class="s"><b>${DB.batches.filter(b=>b.status==='ARCHIVED').length}</b><span>已归档</span></div>
+  </div></div>
+  <div class="card"><table class="tb"><thead><tr><th>论文</th><th>批次</th><th>确认</th>
+    <th>材料</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead><tbody>
+    ${list.map(b=>`<tr><td>${esc(DB.paper.title)}</td><td>第 ${b.no} 轮</td>
+      <td><b>${confirmCount(b)}/${DB.authors.length}</b></td><td>${b.versions.length} 个版本</td>
+      <td class="num">${b.submitted||'—'}</td><td>${badge(b.status)}</td>
+      <td>${b.status==='PENDING_REVIEW'?`<button class="btn btn-sm btn-primary" onclick="acceptBatch(${b.id})">受理</button>`
+        :b.status==='IN_REVIEW'?`<button class="btn btn-sm btn-primary" onclick="reviewModal(${b.id},'APPROVE')">通过</button>
+          <button class="btn btn-sm btn-danger" onclick="reviewModal(${b.id},'REJECT')">退回</button>`
+        :`<a class="btn btn-sm" href="#batch/${b.id}">查看</a>`} </td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="notice info"><div>管理员不能代替作者确认，也不能修改论文内容；
+    审核动作只改变批次状态与结论，历史材料版本一律不动。</div></div>`;
+};
+
+/* ---------- 4.7 实验与追溯 ---------- */
+V.exp = () => {
+  const runs = DB.runs.map(r => `<tr>
+    <td class="mono">#${r.id}</td><td>${DB.exps.find(e=>e.id===r.exp).name}</td>
+    <td class="num">${r.date}</td>
+    <td><span class="mono">代码 ${verById(r.code).no}</span> ·
+        <span class="mono">数据 ${verById(r.data).no}</span> ·
+        <span class="mono">日志 ${verById(r.log).no}</span></td>
+    <td>${r.status==='SUCCESS'?'<span class="badge b-green"><i class="dot"></i>成功</span>':'<span class="badge b-red"><i class="dot"></i>失败</span>'}</td>
+    <td>${pname(r.by)}</td>
+    <td><button class="btn btn-sm" onclick="traceModal(${r.id})">反向追溯</button></td></tr>`).join('');
+  return `<div class="page-head"><h2>实验与追溯</h2>
+    <div class="desc">从一张结果图，追到运行、版本、材料、论文与批次</div></div>
+  <div class="grid-32"><div>
+    <div class="card"><div class="card-h"><b>实验运行</b>
+      <span class="tip">每次运行都绑定具体的代码/数据/日志版本</span></div>
+      <table class="tb"><thead><tr><th>运行</th><th>实验任务</th><th>时间</th><th>引用的版本</th>
+      <th>状态</th><th>执行人</th><th>操作</th></tr></thead><tbody>${runs}</tbody></table></div>
+    <div class="card"><div class="card-h"><b>实验结果</b></div>
+      <table class="tb"><thead><tr><th>结果</th><th>所属运行</th><th>图表</th><th>摘要</th>
+      <th>结果文件</th></tr></thead><tbody>
+      ${DB.results.map(x=>`<tr><td class="mono">R${x.id}</td><td class="mono">#${x.run}</td>
+        <td>${x.fig}</td><td>${esc(x.summary)}</td><td class="mono">${verById(x.ver).no} · ${esc(verById(x.ver).fn)}</td></tr>`).join('')}
+      </tbody></table></div>
+  </div><div>
+    <div class="card"><div class="card-h"><b>追溯链（示例）</b></div><div class="card-b">
+      <div class="trace" style="flex-direction:column;align-items:stretch">
+        <div class="node">结果 R1 · Fig.3 消融曲线</div><div class="arrow" style="text-align:center">↓ 由哪次运行产出</div>
+        <div class="node">运行 #1 · 2026-10-12 · A100×1</div><div class="arrow" style="text-align:center">↓ 引用了哪些版本</div>
+        <div class="node">代码 v2 · 数据 v1 · 日志 v1</div><div class="arrow" style="text-align:center">↓ 属于哪份材料</div>
+        <div class="node">预处理与训练脚本 / 原始相互作用数据</div><div class="arrow" style="text-align:center">↓ 属于哪篇论文的哪轮汇交</div>
+        <div class="node">论文《基于图注意力网络的…》· 第 2 轮批次</div>
+      </div>
+      <div class="small muted" style="margin-top:12px">这条链上每一跳在数据库里都是一个外键，
+        因此“追不到”在库层就不可能出现。</div>
+    </div></div>
+    <div class="card"><div class="card-h"><b>环境说明对比</b></div><div class="card-b small">
+      <div style="margin-bottom:8px"><b>第 1 轮（被退回）</b><div class="mono muted">${esc(DB.batches[0].env)}</div></div>
+      <div><b>第 2 轮（已补齐）</b><div class="mono">${esc(DB.batches[1].env)}</div></div>
+      <div class="muted" style="margin-top:10px">补齐的正是 CUDA 版本——这就是第 1 轮被退回的原因，
+        也是“回查第一批次仍显示当时环境说明”的意义。</div>
+    </div></div>
+  </div></div>`;
+};
+
+/* ---------- 4.8 共享与授权（数据使用者视角） ---------- */
+V.share = () => {
+  const vis = DB.versions.filter(v => v.level === 'PUBLIC'
+      || DB.grants.some(g => g.pid === S.pid && g.ver === v.id && !g.revoked));
+  const rows = DB.versions.map(v => {
+    const m = matOf(v);
+    const g = DB.grants.find(x => x.pid === S.pid && x.ver === v.id && !x.revoked);
+    const req = DB.requests.find(r => r.pid === S.pid && r.ver === v.id);
+    let act = '';
+    if (v.level === 'PUBLIC' || isAdmin() || DB.paper.owner === S.pid)
+      act = `<button class="btn btn-sm" onclick="download(${v.id})">下载</button>`;
+    else if (g) act = `<button class="btn btn-sm" onclick="download(${v.id})">下载（已授权至 ${g.to}）</button>`;
+    else if (req && req.status === 'PENDING') act = '<span class="label badge b-amber">审批中</span>';
+    else act = `<button class="btn btn-sm btn-primary" onclick="reqModal(${v.id})">申请访问</button>`;
+    return `<tr><td><span class="tag" style="margin:0">${m.type_cn}</span> ${esc(m.name)}</td>
+      <td class="mono">${v.no}</td><td class="small">${esc(v.fn)}</td>
+      <td><span class="badge ${v.level==='PUBLIC'?'b-green':'b-amber'}">${v.level==='PUBLIC'?'公开':'受限'}</span></td>
+      <td class="mono small">${v.sha}</td><td>${act}</td></tr>`;
+  }).join('');
+  return `<div class="page-head"><h2>共享与授权</h2>
+    <div class="desc">授权精确到版本：获批 v2 不等于可下载 v1</div></div>
+  <div class="notice warn" style="margin-bottom:16px"><div>
+    你是<b>数据使用者</b>：可以浏览公开材料，受限材料需申请。授权只影响下载，<b>不会</b>让你成为作者或维护成员。</div></div>
+  <div class="card"><div class="card-h"><b>论文《${esc(DB.paper.title)}》的材料</b></div>
+    <table class="tb"><thead><tr><th>材料</th><th>版本</th><th>文件</th><th>公开范围</th>
+    <th>SHA-256</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="grid2">
+    <div class="card"><div class="card-h"><b>我的申请</b></div><table class="tb"><thead><tr>
+      <th>材料 / 版本</th><th>理由</th><th>状态</th><th>有效期</th></tr></thead><tbody>
+      ${DB.requests.filter(r=>r.pid===S.pid).map(r=>`<tr>
+        <td>${esc(matOf(verById(r.ver)).name)} <span class="mono">${verById(r.ver).no}</span></td>
+        <td class="small">${esc(r.reason)}</td>
+        <td>${r.status==='APPROVED'?'<span class="badge b-green"><i class="dot"></i>已通过</span>'
+          :'<span class="badge b-amber"><i class="dot"></i>审批中</span>'}</td>
+        <td class="num">${r.valid||'—'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">无</td></tr>'}
+    </tbody></table></div>
+    <div class="card"><div class="card-h"><b>越权尝试会怎样</b></div><div class="card-b small">
+      若直接构造下载请求拿未授权的 v1 原始数据：后端按 <span class="mono">(person, version)</span>
+      现场查授权，不匹配即返回 403 并写 <span class="mono">DOWNLOAD_DENIED</span> 审计——
+      在“操作审计”页可以看到这条记录。
+    </div></div>
+  </div>`;
+};
+
+/* ---------- 4.9 申请审批 ---------- */
+V.requests = () => {
+  const rows = DB.requests.map(r => `<tr>
+    <td>${pname(r.pid)}</td>
+    <td>${esc(matOf(verById(r.ver)).name)} <span class="mono">${verById(r.ver).no}</span></td>
+    <td class="small">${esc(r.reason)}</td><td class="num">${r.at}</td>
+    <td>${r.status==='APPROVED'?'<span class="badge b-green"><i class="dot"></i>已通过</span>'
+      :r.status==='PENDING'?'<span class="badge b-amber"><i class="dot"></i>待审批</span>'
+      :'<span class="badge b-red"><i class="dot"></i>已拒绝</span>'}</td>
+    <td>${r.status==='PENDING'?`<button class="btn btn-sm btn-primary" onclick="approveReq(${r.id})">通过</button>
+      <button class="btn btn-sm btn-danger" onclick="rejectReq(${r.id})">拒绝</button>`
+      :`<span class="small muted">${r.valid?'有效至 '+r.valid:''}</span>`}</td></tr>`).join('');
+  return `<div class="page-head"><h2>申请审批</h2>
+    <div class="desc">通过时生成授权记录，绑定到具体版本与有效期</div></div>
+  <div class="card"><table class="tb"><thead><tr><th>申请人</th><th>申请对象</th><th>理由</th>
+    <th>申请时间</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="card"><div class="card-h"><b>已发出的授权</b></div><table class="tb"><thead><tr>
+    <th>被授权人</th><th>版本</th><th>生效</th><th>失效</th><th>下载次数</th><th>状态</th></tr></thead><tbody>
+    ${DB.grants.map(g=>`<tr><td>${pname(g.pid)}</td>
+      <td>${esc(matOf(verById(g.ver)).name)} <span class="mono">${verById(g.ver).no}</span></td>
+      <td class="num">${g.from}</td><td class="num">${g.to}</td><td class="num">${g.downloads}</td>
+      <td><span class="badge ${g.revoked?'b-gray':'b-green'}"><i class="dot"></i>${g.revoked?'已撤销':'有效'}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+
+/* ---------- 4.10 归档查看 ---------- */
+V.archive = () => {
+  const arch = DB.batches.filter(b => b.status === 'ARCHIVED');
+  return `<div class="page-head"><h2>归档查看</h2>
+    <div class="desc">归档不等于公开；归档批次的内容一律按快照展示</div></div>
+  <div class="card"><div class="card-b">
+    <div class="notice info"><div><b>当前尚未归档。</b>
+      演示主线做完第 6 步（第二批审核通过）后，这里会出现第 2 轮批次，并可回查第 1 轮被退回时的材料与环境。
+      归档后旧批次仍然保留，任何修改只能立第三轮。</div></div>
+  </div></div>
+  <div class="card"><div class="card-h"><b>历史批次</b></div><table class="tb"><thead><tr>
+    <th>批次</th><th>发起</th><th>提交</th><th>结论</th><th>材料</th><th>环境说明</th><th>操作</th></tr></thead><tbody>
+    ${DB.batches.map(b=>`<tr><td>第 ${b.no} 轮 ${badge(b.status)}</td><td class="num">${b.started}</td>
+      <td class="num">${b.submitted||'—'}</td><td class="num">${b.decided||'—'}</td>
+      <td>${b.versions.length} 个版本</td><td class="small mono">${esc(b.env)}</td>
+      <td><a class="btn btn-sm" href="#batch/${b.id}">快照</a></td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+
+/* ---------- 4.11 操作审计 ---------- */
+V.audit = () => {
+  const rows = DB.logs.map(l => `<tr><td class="num small">${l.at}</td><td>${pname(l.who)}</td>
+    <td><span class="mono">${l.act}</span></td><td>${esc(l.target)}</td>
+    <td class="small ${l.act.includes('DENIED')?'':''}">${esc(l.detail)}</td></tr>`).join('');
+  return `<div class="page-head"><h2>操作审计</h2>
+    <div class="desc">确认、材料新版本、审核结论、授权与下载失败全部留痕</div></div>
+  <div class="card"><table class="tb"><thead><tr><th>时间</th><th>操作人</th><th>动作</th>
+    <th>对象</th><th>详情</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="notice info"><div>审计记录由触发器/服务层写入，业务界面没有“删除记录”的入口；
+    运维直接改库不会产生审计，对账时即可发现。</div></div>`;
+};
+
+/* =====================================================================
+   5. 动作（模拟后端：每一步都做权限与状态校验）
+   ===================================================================== */
+function submitBatch(id) {
+  const b = batchById(id);
+  if (!isOwner()) return toast('403：只有论文负责人可以提交送审', true);
+  if (!['PENDING_AUTHORS','AUTHORS_CONFIRMED'].includes(b.status))
+    return toast('409：当前批次状态 ' + b.status + ' 不允许提交', true);
+  if (confirmCount(b) !== DB.authors.length)
+    return toast(`400 E4001：确认不完整（${confirmCount(b)}/${DB.authors.length}），后端已拒绝`, true);
+  b.status = 'PENDING_REVIEW';
+  b.submitted = nowStr();
+  log(S.pid, 'SUBMIT', `批次 #${b.id}`, '提交送审，校验通过');
+  DB.history.push({bid:b.id, pid:S.pid, act:'SUBMIT', at:b.submitted, reason:''});
+  toast('已提交送审，等待管理员受理');
+  render();
+}
+function withdrawBatch(id) {
+  const b = batchById(id);
+  if (!isOwner()) return toast('403：只有负责人可以撤回批次', true);
+  if (!['DRAFT','PENDING_AUTHORS','AUTHORS_CONFIRMED'].includes(b.status))
+    return toast('409：已进入审核的批次只能由管理员退回', true);
+  openModal(`<div class="modal-h">撤回批次</div><div class="modal-b">
+    <div class="small muted">撤回后本批次终止，已收集的确认不再有效；重新汇交必须新建批次并重新确认。</div>
+    <label class="fld">撤回原因</label><textarea rows="3" id="wr">需要补充一批新的消融实验数据</textarea>
+    </div><div class="modal-f"><button class="btn" onclick="closeModal()">取消</button>
+    <button class="btn btn-danger" onclick="doWithdraw(${id})">确认撤回</button></div>`);
+}
+function doWithdraw(id) {
+  const b = batchById(id);
+  b.status = 'WITHDRAWN';
+  DB.history.push({bid:id, pid:S.pid, act:'WITHDRAW', at:nowStr(), reason:$('wr').value});
+  log(S.pid, 'WITHDRAW_BATCH', `批次 #${id}`, $('wr').value);
+  closeModal(); toast('批次已撤回'); render();
+}
+function acceptBatch(id) {
+  const b = batchById(id);
+  if (!isAdmin()) return toast('403：只有研究所管理员可以受理', true);
+  if (b.status !== 'PENDING_REVIEW') return toast('409：该批次不在待审核状态', true);
+  b.status = 'IN_REVIEW'; b.reviewer = S.pid;
+  DB.history.push({bid:id, pid:S.pid, act:'ACCEPT', at:nowStr(), reason:''});
+  log(S.pid, 'ACCEPT_BATCH', `批次 #${id}`, '受理，进入审核中');
+  toast('已受理，进入审核中'); render();
+}
+function reviewModal(id, kind) {
+  const isRej = kind === 'REJECT';
+  openModal(`<div class="modal-h">${isRej?'退回修改':'通过并归档'}</div><div class="modal-b">
+    <div class="small muted">${isRej?'退回后负责人需新建批次、补齐材料并重新收集全部确认。'
+      :'通过后批次进入已归档，内容按快照冻结；归档不自动公开。'}</div>
+    <label class="fld">审核意见${isRej?'（必填）':''}</label>
+    <textarea rows="3" id="cm">${isRej?'缺少关键软件版本说明：未记录 CUDA 版本，无法复现训练结果，请补齐后重新汇交。':''}</textarea>
+    </div><div class="modal-f"><button class="btn" onclick="closeModal()">取消</button>
+    <button class="btn ${isRej?'btn-danger':'btn-primary'}" onclick="doReview(${id},'${kind}')">确定</button></div>`);
+}
+function doReview(id, kind) {
+  const b = batchById(id);
+  if (!isAdmin()) return toast('403：只有管理员可以作出审核结论', true);
+  if (b.status !== 'IN_REVIEW') return toast('409：未受理的批次不能直接下结论', true);
+  const cm = $('cm').value.trim();
+  if (kind === 'REJECT' && !cm) return toast('退回修改必须填写意见', true);
+  b.status = kind === 'REJECT' ? 'REJECTED' : 'ARCHIVED';
+  b.comment = cm; b.decided = nowStr();
+  DB.history.push({bid:id, pid:S.pid, act:kind, at:b.decided, reason:cm});
+  log(S.pid, kind + '_BATCH', `批次 #${id}`, cm);
+  closeModal(); toast(kind === 'REJECT' ? '已退回修改' : '已通过并归档'); render();
+}
+function doConfirm(id) {
+  const b = batchById(id);
+  if (!isAuthor()) return toast('403：你不是本批次作者', true);
+  if (b.status !== 'PENDING_AUTHORS') return toast('409：批次已不在待确认阶段', true);
+  if (b.confirm[S.pid] === 'CONFIRMED') return toast('409：重复确认被主键 (batch_id,person_id) 拒绝', true);
+  b.confirm[S.pid] = 'CONFIRMED';
+  DB.history.push({bid:id, pid:S.pid, act:'CONFIRM', at:nowStr(), reason:''});
+  log(S.pid, 'CONFIRM', `批次 #${id}`, '作者确认');
+  toast('已确认');
+  if (confirmCount(b) === DB.authors.length) {
+    b.status = 'AUTHORS_CONFIRMED';
+    toast('全员已确认，批次进入“确认完成待提交”');
+  }
+  render();
+}
+function doWithdrawConfirm(id) {
+  const b = batchById(id);
+  if (!isAuthor()) return toast('403：你不是本批次作者', true);
+  if (b.status !== 'PENDING_AUTHORS' && b.status !== 'AUTHORS_CONFIRMED')
+    return toast('409：已提交审核，撤回确认被拒绝（送审先行成功）', true);
+  delete b.confirm[S.pid];
+  b.status = 'PENDING_AUTHORS';
+  DB.history.push({bid:id, pid:S.pid, act:'WITHDRAW', at:nowStr(), reason:''});
+  log(S.pid, 'WITHDRAW_CONFIRM', `批次 #${id}`, '撤回本人确认');
+  toast('已撤回确认，批次退回“待共同作者确认”'); render();
+}
+function objectModal(id) {
+  openModal(`<div class="modal-h">提出异议</div><div class="modal-b">
+    <div class="small muted">异议后批次进入“存在异议”，负责人需处理或新建批次。</div>
+    <label class="fld">异议理由</label><textarea rows="3" id="ob">我的署名单位写错了，应为“信息与计算技术研究所”。</textarea>
+    </div><div class="modal-f"><button class="btn" onclick="closeModal()">取消</button>
+    <button class="btn btn-danger" onclick="doObject(${id})">提交异议</button></div>`);
+}
+function doObject(id) {
+  const b = batchById(id);
+  b.confirm[S.pid] = 'OBJECTION'; b.status = 'OBJECTION';
+  DB.history.push({bid:id, pid:S.pid, act:'OBJECT', at:nowStr(), reason:$('ob').value});
+  log(S.pid, 'OBJECT', `批次 #${id}`, $('ob').value);
+  closeModal(); toast('已提出异议，批次进入“存在异议”'); render();
+}
+function download(vid) {
+  const v = verById(vid);
+  const g = DB.grants.find(x => x.pid === S.pid && x.ver === vid && !x.revoked);
+  const ok = v.level === 'PUBLIC' || isAdmin() || DB.paper.owner === S.pid || !!g;
+  if (!ok) {
+    log(S.pid, 'DOWNLOAD_DENIED', `${matOf(v).name} ${v.no}`, '无有效授权，已拒绝并留痕');
+    toast('403：无有效授权，本次尝试已写入审计', true); render(); return;
+  }
+  if (g) { g.downloads++; DB.requests.find(r=>r.ver===vid&&r.pid===S.pid).downloads++; }
+  log(S.pid, 'DOWNLOAD', `${matOf(v).name} ${v.no}`, 'SHA-256 校验通过');
+  toast('开始下载（原型不产生真实文件）');
+}
+function reqModal(vid) {
+  const v = verById(vid), m = matOf(v);
+  openModal(`<div class="modal-h">申请访问受限材料</div><div class="modal-b">
+    <div class="kv"><div class="k">材料</div><div class="v">${esc(m.name)}</div>
+      <div class="k">版本</div><div class="v mono">${v.no} · ${esc(v.fn)}</div>
+      <div class="k">公开范围</div><div class="v">受限（需审批）</div></div>
+    <label class="fld">申请理由</label><textarea rows="3" id="rs">需要复现论文中的实验，用于课程对比实验。</textarea>
+    </div><div class="modal-f"><button class="btn" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="doReq(${vid})">提交申请</button></div>`);
+}
+function doReq(vid) {
+  DB.requests.push({id:DB.requests.length+1, pid:S.pid, ver:vid, reason:$('rs').value,
+    status:'PENDING', at:nowStr().slice(0,10), decided:null, by:null, valid:null, downloads:0});
+  log(S.pid, 'REQUEST', `${matOf(verById(vid)).name} ${verById(vid).no}`, $('rs').value);
+  closeModal(); toast('申请已提交，等待管理员审批'); render();
+}
+function approveReq(id) {
+  const r = DB.requests.find(x => x.id === id);
+  r.status = 'APPROVED'; r.decided = nowStr().slice(0,10); r.by = S.pid;
+  const to = new Date(Date.now() + 30 * 864e5);
+  r.valid = to.toISOString().slice(0, 10);
+  DB.grants.push({id:DB.grants.length+1, req:id, pid:r.pid, ver:r.ver,
+    from:r.decided, to:r.valid, revoked:null, downloads:0});
+  log(S.pid, 'APPROVE_REQUEST', `申请 #${id}`, `授权 ${matOf(verById(r.ver)).name} ${verById(r.ver).no}`);
+  toast('已通过，生成授权（30 天）'); render();
+}
+function rejectReq(id) {
+  const r = DB.requests.find(x => x.id === id);
+  r.status = 'REJECTED';
+  log(S.pid, 'REJECT_REQUEST', `申请 #${id}`, '审批拒绝');
+  toast('已拒绝'); render();
+}
+function traceModal(rid) {
+  const r = DB.runs.find(x => x.id === rid);
+  openModal(`<div class="modal-h">反向追溯 · 运行 #${r.id}</div><div class="modal-b">
+    <div class="kv">
+      <div class="k">实验任务</div><div class="v">${DB.exps.find(e=>e.id===r.exp).name}</div>
+      <div class="k">运行时间</div><div class="v mono">${r.date}</div>
+      <div class="k">运行参数</div><div class="v mono">${esc(r.params)}</div>
+      <div class="k">硬件环境</div><div class="v mono">${esc(r.hw)}</div>
+      <div class="k">软件环境</div><div class="v mono">${esc(r.sw)}</div>
+      <div class="k">引用代码</div><div class="v">${esc(matOf(verById(r.code)).name)} <span class="mono">${verById(r.code).no}</span></div>
+      <div class="k">引用数据</div><div class="v">${esc(matOf(verById(r.data)).name)} <span class="mono">${verById(r.data).no}</span></div>
+      <div class="k">引用日志</div><div class="v">${esc(matOf(verById(r.log)).name)} <span class="mono">${verById(r.log).no}</span></div>
+      <div class="k">所属批次</div><div class="v">第 2 轮（冻结于 2026-11-05 14:20）</div>
+    </div></div><div class="modal-f"><button class="btn btn-primary" onclick="closeModal()">关闭</button></div>`);
+}
+
+/* =====================================================================
+   6. 路由
+   ===================================================================== */
+const ROUTES = [['todo',1],['papers',1],['paper',2],['batch',2],['confirm',2],['review',1],
+                ['exp',1],['share',1],['requests',1],['archive',1],['audit',1]];
+
+function render() {
+  const raw = (location.hash || '#todo').slice(1);
+  const [r, arg] = raw.split('/');
+  const route = ROUTES.some(x => x[0] === r) ? r : 'todo';
+  renderNav(route);
+  const fn = V[route];
+  $('view').innerHTML = fn ? fn(arg) : '<div class="empty">页面不存在</div>';
+  const title = {todo:'我的待办',papers:'论文与材料',paper:'论文详情',batch:'批次详情',confirm:'作者确认',
+    review:'审核看板',exp:'实验与追溯',share:'共享与授权',requests:'申请审批',archive:'归档查看',
+    audit:'操作审计'}[route];
+  $('crumb').innerHTML = `科研论文原始数据汇交管理平台 <span style="margin:0 6px">/</span> <b>${title}</b>`;
+  $('view').scrollTop = 0;
+  window.scrollTo(0,0);
+}
+
+/* =====================================================================
+   7. 启动
+   ===================================================================== */
+const PICK = [
+  {pid:2, t:'论文负责人', d:'李明远 · 副研究员（作者第 1 位）'},
+  {pid:1, t:'研究所管理员', d:'王建国 · 研究员'},
+  {pid:5, t:'共同作者（外部）', d:'周文彬 · 外单位合作者（作者第 4 位，未确认）'},
+  {pid:4, t:'共同作者 + 维护成员', d:'陈浩 · 工程师（作者第 3 位）'},
+  {pid:6, t:'数据使用者（非作者）', d:'孙悦 · 研究生'}
+];
+let pick = 2;
+$('rolePick').innerHTML = PICK.map((x, i) => `<div class="role-item ${i===0?'on':''}"
+  data-pid="${x.pid}" onclick="pickRole(${x.pid},this)">
+  <b>${x.t}</b><span>${x.d}</span></div>`).join('');
+function pickRole(pid, el) {
+  pick = pid;
+  document.querySelectorAll('.role-item').forEach(e => e.classList.remove('on'));
+  el.classList.add('on');
+}
+function doLogin() {
+  S.pid = pick;
+  $('login').style.display = 'none';
+  $('app').classList.add('on');
+  $('roleBadge').textContent = me().roles.map(r => ROLE_CN[r]).join(' / ');
+  $('whoName').textContent = me().name + '（' + me().title + '）';
+  $('ava').textContent = me().name.slice(-2);
+  if (!location.hash || location.hash === '#') location.hash = '#todo';
+  render();
+}
+window.addEventListener('hashchange', () => { if (S.pid) render(); });
+
+/* 直接以某身份进入某页面（方便演示与截图）：index.html?as=2&go=batch/2 */
+(function () {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('as')) {
+    pick = +qs.get('as');
+    if (qs.get('go')) location.hash = '#' + qs.get('go');
+    doLogin();
+  }
+})();
+
+</script>
+</body>
+</html>
