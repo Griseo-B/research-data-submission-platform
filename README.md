@@ -14,11 +14,12 @@
 | D0 | 项目规范与约定（命名、类型、目录、脚本顺序） | `docs/00-项目规范与约定.md` | — |
 | D1 | 项目任务书（目标 / 功能 / 角色 / 进度 / 分工 / 验收） | `docs/01-项目任务书.docx` | 15 页 / 15 表 / 2 图 |
 | D2 | 概念结构设计与 E-R 图（24 实体 / 22 联系） | `docs/02-概念结构设计与ER图.docx` | 13 页 / 3 表 / 5 图 |
-| D3 | 逻辑结构设计（关系模式、范式、物理设计、完整性） | `docs/03-逻辑结构设计.docx` | 15 页 / 23 表 |
+| D3 | 逻辑结构设计（关系模式、范式、物理设计、完整性、触发器） | `docs/03-逻辑结构设计.docx` | 15 页 / 25 个文档表格 |
 | D4 | 数据字典（表 / 字段 / 约束 / 视图 / 取值域） | `docs/03-数据字典.xlsx` | 6 个工作表 |
 | D5 | 功能界面设计说明（含 12 张原型截图） | `docs/04-功能界面设计说明.docx` | 17 页 / 5 表 / 12 图 |
-| D6 | 可交互界面原型（单文件，双击即开） | `prototype/index.html` | 11 个页面 |
-| D7 | 数据库建库脚本（建表 + 视图 + 参考数据） | `sql/01-schema.sql` | 24 表 / 2 视图 / 53 外键 / 27 CHECK |
+| D6 | 可交互界面原型（单文件，双击即开） | `prototype/index.html` | 12 个界面（含登录）/ 11 个业务页 |
+| D7 | 数据库建库脚本（建表 + 视图 + 参考数据） | `sql/01-schema.sql` | 24 表 / 205 字段 / 53 外键 / 28 CHECK |
+| D7b | P0 触发器与最小权限（可选执行） | `sql/04-trigger.sql` / `sql/06-permission.sql` | 20 个 P0 触发器 / 24 表权限矩阵 |
 | D8 | 阶段性汇报 PPT | `docs/05-阶段性汇报.pptx` | 13 页 |
 | — | 图表源文件（E-R 图 / 状态机 / 架构图） | `figures/` | 7 张 PNG |
 | — | 生成脚本（模型、DDL、文档、PPT、截图） | `build/` | 可重跑 |
@@ -63,9 +64,16 @@
 CREATE DATABASE paper_submission DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE paper_submission;
 SOURCE sql/01-schema.sql;
+SOURCE sql/04-trigger.sql;   -- 20 个 P0 触发器
 ```
 
-已实测：MySQL 8.0.45，导入成功，24 表 / 2 视图 / 53 外键 / 27 检查约束，中英文注释正常。
+权限脚本创建应用账号并收紧授权，必须用 shell 重定向并加 `--force`，不能用 `SOURCE`（第二条 REVOKE 的 1141 会中断，导致只建账号不授权）：
+
+```powershell
+mysql --force -u root -p < sql/06-permission.sql
+```
+
+已实测：MySQL 8.0.45，导入成功，24 表 / 205 字段 / 53 外键 / 28 检查约束 / 20 个 P0 触发器，中英文注释正常。
 
 ### 3.3 重新生成文档（可选）
 
@@ -82,7 +90,7 @@ python build/gen_doc_4_ui.py   # 界面设计说明
 python build/gen_ppt.py        # 汇报 PPT
 ```
 
-所有文档的“单一事实来源”是 `build/spec_model.py`（24 表 / 204 字段 / 53 外键 / 27 CHECK / 2 视图）。
+所有文档的“单一事实来源”是 `build/spec_model.py`（24 表 / 205 字段 / 53 外键 / 28 CHECK / 2 视图）。
 改字段只改这一处，DDL、文档、PPT 中的数字与列名同步更新，避免文档与脚本不一致。
 
 ---
@@ -106,7 +114,10 @@ python build/gen_ppt.py        # 汇报 PPT
 │   ├─ state-batch.png           批次状态机（9 态）
 │   └─ arch-system.png           系统分层架构
 ├─ prototype/index.html          可交互原型
-├─ sql/01-schema.sql             建库脚本
+├─ sql/01-schema.sql             建库脚本（24 表 / 2 视图）
+├─ sql/04-trigger.sql            20 个 P0 触发器
+├─ sql/04-trigger-p1.sql         9 个 P1 快照冻结触发器（后置，默认不执行）
+├─ sql/06-permission.sql         24 表最小权限矩阵
 └─ build/                        生成脚本与中间产物（不进评分的辅助文件）
 ```
 
@@ -118,7 +129,7 @@ python build/gen_ppt.py        # 汇报 PPT
 - **核心对象“汇交批次”**：一次汇交 = 一份冻结快照（论文信息、作者名单与顺序、材料版本清单、实验环境）。
   同一篇论文同一时间只允许一个未结束批次。
 - **9 个状态**：草稿、待共同作者确认、确认完成待提交、待管理员审核、审核中、存在异议、退回修改、已撤回、已归档。
-- **三条“不靠代码自觉”的约束**（均已实测报错）：
+- **三条“不靠代码自觉”的约束**（均已实测报错），另有 20 个 P0 触发器守住确认历史、名单与审批路径：
   1. 确认记录必须对应本批次名单内作者 —— 复合外键 `(batch_id, person_id) → batch_author`；
   2. 一论文仅一个未结束批次 —— 生成列 `active_paper_id` + `UNIQUE`；
   3. 重复提交同一批次被拒 —— `submission` 上 `uk(batch_id)`、状态列 `CHECK`。
@@ -130,7 +141,7 @@ python build/gen_ppt.py        # 汇报 PPT
 ## 六、几点说明
 
 1. **脚本编号与执行顺序**：`sql/01-schema.sql` 含建表、外键、2 个视图与角色参考数据；
-   查询、存储过程、触发器、测试数据与权限脚本按 `docs/00` 的编号依次为 02~06，
+   查询、存储过程、触发器、测试数据与权限脚本按 `docs/00` 的编号依次为 02~06（01 已含建表/索引/视图，04 为 20 个 P0 触发器），
    同一编号顺序在空库上可重复执行。
 2. **原型形态**：`prototype/index.html` 为单文件页面，数据在模块内内存态，
    每个动作先校验角色与状态、失败返回错误码再提示，因此每一条规则都能被单独点击触发；
@@ -148,7 +159,7 @@ python build/gen_ppt.py        # 汇报 PPT
 
 | 顺序 | 内容 | 交付物 |
 | --- | --- | --- |
-| 1 | REST API、`sp_submit_batch` 提交审核存储过程、提交与撤回确认的并发协调、审计触发器 | `sql/03–05`、`app/server` |
+| 1 | REST API、`sp_submit_batch` 提交审核存储过程、提交与撤回确认的并发协调、P1 快照冻结触发器 | `sql/03`、`sql/04-trigger-p1.sql`、`app/server` |
 | 2 | 三类查询接入真实数据、两个视图联调、执行计划对比 | `sql/02-query.sql`、执行计划记录 |
 | 3 | 主流程 6 步 + 7 类异常并发测试（可重复） | `tests/`、测试报告 |
 | 4 | 部署说明、项目报告、演示与分工 | `docs/06`、`docs/07` |

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -253,12 +253,12 @@ const DB = {
            {pid:4,order:3,corr:false,type:'INTERNAL'},
            {pid:5,order:4,corr:false,type:'EXTERNAL'}],
   materials:[
-    {id:1,name:'论文最终发表稿',type:'PAPER_FINAL',type_cn:'论文最终发表稿'},
+    {id:1,name:'论文最终发表稿',type:'PAPER_PUBLISHED',type_cn:'论文最终发表稿'},
     {id:2,name:'预处理与训练脚本',type:'CODE',type_cn:'代码'},
     {id:3,name:'原始相互作用数据',type:'RAW_DATA',type_cn:'原始数据'},
     {id:4,name:'数据字段说明',type:'DATA_DICT',type_cn:'数据字典'},
     {id:5,name:'实验配置',type:'CONFIG',type_cn:'配置'},
-    {id:6,name:'训练运行日志',type:'RUN_LOG',type_cn:'运行日志'},
+    {id:6,name:'训练运行日志',type:'LOG',type_cn:'运行日志'},
     {id:7,name:'消融实验结果',type:'RESULT',type_cn:'实验结果'},
     {id:8,name:'模型结构图',type:'FIGURE',type_cn:'图表'}
   ],
@@ -268,9 +268,9 @@ const DB = {
     {id:21,mid:2,no:'v2',fn:'train_gatppi.py',size:'38 KB',sha:'7d10…33af',up:'2026-10-20',by:4,level:'RESTRICTED'},
     {id:22,mid:2,no:'v1',fn:'train_v1.py',size:'31 KB',sha:'1c55…9e08',up:'2026-10-02',by:4,level:'RESTRICTED'},
     {id:31,mid:3,no:'v1',fn:'ppi_raw_2026.tar.gz',size:'1.8 GB',sha:'b3e7…5d41',up:'2026-10-02',by:4,level:'RESTRICTED'},
-    {id:41,mid:4,no:'v1',fn:'data_dictionary.xlsx',size:'86 KB',sha:'c9a2…7f10',up:'2026-10-02',by:4,level:'INTERNAL'},
-    {id:51,mid:5,no:'v1',fn:'config.yaml',size:'4 KB',sha:'88fe…2b6c',up:'2026-10-02',by:4,level:'INTERNAL'},
-    {id:61,mid:6,no:'v1',fn:'run_20261012.log',size:'512 KB',sha:'fa31…0c77',up:'2026-10-12',by:4,level:'INTERNAL'},
+    {id:41,mid:4,no:'v1',fn:'data_dictionary.xlsx',size:'86 KB',sha:'c9a2…7f10',up:'2026-10-02',by:4,level:'RESTRICTED'},
+    {id:51,mid:5,no:'v1',fn:'config.yaml',size:'4 KB',sha:'88fe…2b6c',up:'2026-10-02',by:4,level:'RESTRICTED'},
+    {id:61,mid:6,no:'v1',fn:'run_20261012.log',size:'512 KB',sha:'fa31…0c77',up:'2026-10-12',by:4,level:'RESTRICTED'},
     {id:71,mid:7,no:'v1',fn:'ablation_results.csv',size:'24 KB',sha:'2e90…bd13',up:'2026-10-13',by:2,level:'PUBLIC'},
     {id:81,mid:8,no:'v1',fn:'model_arch.png',size:'340 KB',sha:'63c1…a25e',up:'2026-10-05',by:2,level:'PUBLIC'}
   ],

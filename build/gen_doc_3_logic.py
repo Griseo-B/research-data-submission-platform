@@ -49,7 +49,8 @@ def schema_line(t):
     for i, c in enumerate(t['cols']):
         if i:
             set_font(par.add_run(', '), MONO, 9.5)
-        is_fk = any(f['col'] == c['n'] for f in t['fk'])
+        is_fk = any(f['col'] == c['n'] for f in t['fk']) or any(
+            c['n'] in cf['cols'] for cf in M.COMPOSITE_FK if cf['table'] == t['name'])
         run = par.add_run(c['n'])
         set_font(run, MONO, 9.5, bold=bool(c['pk']), color=BLUE if is_fk else None)
         if c['pk']:
@@ -60,9 +61,12 @@ def schema_line(t):
     pks = [c['n'] for c in t['cols'] if c['pk']]
     if pks:
         note.append('主键：' + ', '.join(pks))
-    if t['fk']:
-        note.append('外键：' + '；'.join('%s → %s(%s)' % (f['col'], f['ref_table'], f['ref_col'])
-                                       for f in t['fk']))
+    fk_parts = ['%s → %s(%s)' % (f['col'], f['ref_table'], f['ref_col']) for f in t['fk']]
+    for cf in [x for x in M.COMPOSITE_FK if x['table'] == t['name']]:
+        fk_parts.append('(%s) → %s(%s)' % (', '.join(cf['cols']), cf['ref_table'],
+                                           ', '.join(cf['ref_cols'])))
+    if fk_parts:
+        note.append('外键：' + '；'.join(fk_parts))
     if t['uq']:
         note.append('唯一：' + '；'.join('(' + ', '.join(u) + ')' for u in t['uq']))
     ckn = len(t['ck'])
@@ -130,8 +134,9 @@ rows = []
 for g in ['A', 'B', 'C', 'D', 'E', 'F']:
     for t in [x for x in TABLES if x['grp'] == g]:
         pk = ', '.join(c['n'] for c in t['cols'] if c['pk'])
-        rows.append([g, t['name'], t['cn'], len(t['cols']), len(t['fk']), len(t['uq']), len(t['ck']),
-                     pk])
+        rows.append([g, t['name'], t['cn'], len(t['cols']),
+                     len(t['fk']) + sum(1 for cf in M.COMPOSITE_FK if cf['table'] == t['name']),
+                     len(t['uq']), len(t['ck']), pk])
 table(doc, ['组', '表名', '中文名', '列数', '外键', '唯一', '检查', '主键'],
       rows, widths=[0.9, 4.2, 3.4, 1.1, 1.0, 1.0, 1.0, 3.6], size=8, align_center=[0, 3, 4, 5, 6])
 caption(doc, '表 3-1  24 张表的规模与主键（共 %d 列、%d 个外键、%d 条检查约束）'
@@ -186,9 +191,44 @@ p(doc, '**索引不滥建的理由**：本系统写入远少于读取，但确�
 h(doc, '4.4  外键与删除策略', 2)
 p(doc, '全部 53 个外键采用 **RESTRICT**（默认）：被引用的行存在时禁止删除父行。这与“历史不得删除”的'
        '业务要求一致——人员离职改状态、论文不物理删除、批次结束后仍可回查。'
-       '不使用 CASCADE，是因为级联删除会静默销毁汇交历史。')
+       '不使用 CASCADE/SET NULL，是因为级联删除会静默销毁汇交历史，SET NULL 会把审计字段变成空值。'
+       '论文、批次、材料等业务对象只允许“改状态/追加记录”，不提供物理删除入口。')
 
-h(doc, '4.5  数据类型选择说明', 2)
+h(doc, '4.5  审计与状态触发器（P0，20 个）', 2)
+p(doc, '外键 RESTRICT 只能阻止“父行被级联删除”，不能阻止对子表的直接 UPDATE/DELETE。为此在库层增加 '
+       '20 个 P0 触发器：4 个把 confirmation_history / operation_log 固定为追加型；'
+       '10 个守卫作者确认、批次作者、批次删除与终态原因；3 个由确认/批次状态自动写审计；'
+       '3 个守卫访问申请与授权。应用账号同时按最小权限授权（见 sql/06-permission.sql）。')
+table(doc, ['触发器', '时机', '作用', '错误码'], [
+    ['trg_confirmation_history_no_update / _no_delete', 'BEFORE UPDATE / DELETE',
+     '确认历史只追加，不允许改删', 'E4101'],
+    ['trg_operation_log_no_update / _no_delete', 'BEFORE UPDATE / DELETE',
+     '操作日志只追加，不允许改删', 'E4102'],
+    ['trg_author_confirmation_no_delete', 'BEFORE DELETE', '确认记录不可删除，只能撤回/异议', 'E4103'],
+    ['trg_author_confirmation_bi', 'BEFORE INSERT', '仅 PENDING_AUTHORS 可新增确认', 'E4118'],
+    ['trg_author_confirmation_bu', 'BEFORE UPDATE', '仅 PENDING_AUTHORS/AUTHORS_CONFIRMED 可改确认', 'E4119'],
+    ['trg_batch_author_no_insert / _no_update / _no_delete', 'BEFORE INSERT / UPDATE / DELETE',
+     '名单仅 DRAFT 可增删改；batch_id/person_id 不可改；有确认/历史不可删', 'E4116/E4117/E4105/E4106'],
+    ['trg_submission_batch_no_delete', 'BEFORE DELETE', '仅“空 DRAFT”批次可删；依次检查快照、材料、实验、送审', 'E4107/E4108/E4109'],
+    ['trg_submission_batch_terminal_reason_bi / _bu', 'BEFORE INSERT / UPDATE',
+     'WITHDRAWN/ARCHIVED 必须有 closed_at 与 close_reason', 'E4110'],
+    ['trg_author_confirmation_ai / _au', 'AFTER INSERT / UPDATE',
+     '写 confirmation_history 与 operation_log（同一事务）', '—'],
+    ['trg_submission_batch_au', 'AFTER UPDATE', '批次状态变化写 operation_log', '—'],
+    ['trg_access_request_restricted', 'BEFORE INSERT', 'PUBLIC 版本不允许申请；RESTRICTED 才可申请', 'E4201'],
+    ['trg_access_grant_approved', 'BEFORE INSERT', '授权必须来自已批准申请，且版本/申请人一致', 'E4202/E4203/E4204'],
+    ['trg_access_request_update_guard / trg_access_grant_update_guard', 'BEFORE UPDATE',
+     '申请/授权的身份列不可改；状态与决定人只能按审批路径修改', 'E4205/E4206'],
+], widths=[6.2, 4.2, 7.0, 3.0], size=8)
+caption(doc, '表 4-2  P0 触发器清单（共 20 个）')
+
+h(doc, '4.6  快照冻结触发器（P1，9 个，本轮后置）', 2)
+p(doc, 'batch_paper_snapshot / batch_material / batch_experiment 三张快照表各需要 3 个触发器（BI/BU/BD），'
+       '只允许在 DRAFT 批次写入，批次进入 PENDING_AUTHORS 后冻结。该组共 9 个，放在 '
+       '`sql/04-trigger-p1.sql`，本轮不随 01-schema.sql 自动执行；因此当前交付物只宣称“P0 已落库”，'
+       '不宣称“快照已由库层冻结”。')
+
+h(doc, '4.7  数据类型选择说明', 2)
 table(doc, ['类型', '用途', '为什么不用别的'], [
     ['BIGINT UNSIGNED', '代理主键、外键', 'INT 在材料/日志表上长期会溢出；UNSIGNED 扩大上限且避免负数脏值'],
     ['INT', '顺序号、版本号、序号', '够用且比 BIGINT 省空间'],
@@ -199,7 +239,7 @@ table(doc, ['类型', '用途', '为什么不用别的'], [
     ['JSON', 'operation_log.detail', '审计详情结构随动作而变，JSON 便于记录与查询'],
     ['TINYINT(1)', '布尔标记', 'MySQL 无原生 BOOLEAN，TINYINT(1) 是通行做法'],
 ], widths=[3.0, 4.6, 8.4], size=9)
-caption(doc, '表 4-2  数据类型映射')
+caption(doc, '表 4-3  数据类型映射')
 
 # ---------------------------------------------------------------- 5
 h(doc, '5  完整性约束', 1, page_break=True)
@@ -229,8 +269,16 @@ table(doc, ['任务书要求', '实现方式', '违反时的报错（已实测�
     ['重复提交', 'submission 的 uk_batch_id', "Duplicate entry for key 'uk_submission_batch_id'"],
     ['实验引用的版本必须存在', 'experiment_run 三个外键 → material_version', 'Cannot add or update a child row …'],
     ['实验引用的版本类型正确', '由服务层校验（代码/数据/日志三类），并在批次快照中留痕'
-     , '业务错误码 E4003'],
+     , '业务错误码 E4004'],
     ['状态取值合法', '每条 ck_<表>_status', "Check constraint 'ck_submission_batch_status' is violated"],
+    ['确认历史/操作日志不可篡改', 'trg_confirmation_history_no_update/_no_delete、trg_operation_log_no_update/_no_delete',
+     '业务错误码 E4101 / E4102'],
+    ['确认写入门槛', 'trg_author_confirmation_bi/_bu', '业务错误码 E4118 / E4119'],
+    ['名单与批次删除门槛', 'trg_batch_author_no_insert/_no_update/_no_delete、trg_submission_batch_no_delete',
+     '业务错误码 E4105–E4109 / E4116 / E4117'],
+    ['终态批次必须写原因', 'trg_submission_batch_terminal_reason_bi/_bu', '业务错误码 E4110'],
+    ['访问申请与授权一致', 'trg_access_request_restricted、trg_access_grant_approved、两个 UPDATE 守卫',
+     '业务错误码 E4201–E4206'],
 ], widths=[4.4, 6.0, 5.6], size=8)
 caption(doc, '表 5-2  点名约束的落实位置与实测报错')
 
@@ -339,7 +387,9 @@ for i, (k, v) in enumerate(rows, start=4):
 rows = []
 for g in ['A', 'B', 'C', 'D', 'E', 'F']:
     for t in [x for x in TABLES if x['grp'] == g]:
-        rows.append([g, t['name'], t['cn'], len(t['cols']), len(t['fk']), len(t['uq']), len(t['ck']),
+        rows.append([g, t['name'], t['cn'], len(t['cols']),
+                     len(t['fk']) + sum(1 for cf in M.COMPOSITE_FK if cf['table'] == t['name']),
+                     len(t['uq']), len(t['ck']),
                      ', '.join(c['n'] for c in t['cols'] if c['pk']), t.get('note', '')])
 sheet('01 表清单', ['组', '表名', '中文名', '列数', '外键数', '唯一键数', 'CHECK 数', '主键列', '说明'],
       rows, [5, 24, 18, 7, 8, 9, 9, 26, 70], mono_cols=(2, 8))
@@ -351,7 +401,7 @@ for g in ['A', 'B', 'C', 'D', 'E', 'F']:
         fkmap = {f['col']: f for f in t['fk']}
         for i, c in enumerate(t['cols'], start=1):
             fk = fkmap.get(c['n'])
-            rows.append([t['name'], t['cn'], i, c['n'], c['cn'], c['t'], '是' if c['nn'] else '否',
+            rows.append([t['name'], t['cn'], i, c['n'], c['cn'], c['t'], '否' if c['nn'] else '是',
                          c['d'] or '', '是' if c['ai'] else '', c['gen'] or '',
                          'PK' if c['pk'] else '', ('%s(%s)' % (fk['ref_table'], fk['ref_col'])) if fk else '',
                          '是' if c.get('on_update') else ''])
@@ -362,9 +412,9 @@ sheet('02 字段清单', ['表名', '表中文名', '序号', '字段名', '字�
 # --- 03 约束清单
 rows = []
 for t in TABLES:
-    for c in t['cols']:
-        if c['pk']:
-            rows.append(['主键', 'pk_%s' % t['name'], t['name'], c['n'], 'PRIMARY KEY', ''])
+    pk_cols = [c['n'] for c in t['cols'] if c['pk']]
+    if pk_cols:
+        rows.append(['主键', 'pk_%s' % t['name'], t['name'], ', '.join(pk_cols), 'PRIMARY KEY', ''])
     for u in t['uq']:
         rows.append(['唯一', 'uk_%s_%s' % (t['name'], '_'.join(u)), t['name'], ', '.join(u),
                      'UNIQUE KEY', ''])
@@ -372,6 +422,10 @@ for t in TABLES:
         rows.append(['外键', 'fk_%s_%s' % (t['name'], f['col']), t['name'], f['col'],
                      '%s → %s(%s)' % (f['col'], f['ref_table'], f['ref_col']),
                      'ON DELETE ' + f.get('on_delete', 'RESTRICT')])
+    for cf in [x for x in M.COMPOSITE_FK if x['table'] == t['name']]:
+        rows.append(['外键', 'fk_%s_batch_author' % t['name'], t['name'], ', '.join(cf['cols']),
+                     '(%s) → %s(%s)' % (', '.join(cf['cols']), cf['ref_table'], ', '.join(cf['ref_cols'])),
+                     'ON DELETE ' + cf.get('on_delete', 'RESTRICT')])
     for ck in t['ck']:
         name, col, expr = ck
         rows.append(['检查', name, t['name'], col or '（表级）', expr, ''])

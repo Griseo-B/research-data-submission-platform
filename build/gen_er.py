@@ -271,7 +271,9 @@ def arch():
 def main():
     which = sys.argv[1] if len(sys.argv) > 1 else 'all'
     os.makedirs(ER, exist_ok=True)
-    if which in ('chen', 'all'):
+    # 概念 E-R 图由 gen_er_chen.py 统一渲染（固定坐标、版面可控）；
+    # all 模式不再生成概念图，只生成总体关系图/状态机/架构图，避免两套布局互相覆盖。
+    if which == 'chen':
         for fig in FIGURES:
             p = dot_file(fig['name'], chen(fig), extra='-Gsize=13,9!')
             print('chen  ->', p)

@@ -3,7 +3,7 @@
 -- 目标数据库 : MySQL 8.0.16 及以上（依赖 CHECK 约束、生成列、窗口函数）
 -- 字符集     : utf8mb4 / utf8mb4_0900_ai_ci
 -- 执行顺序   : 1) 建库建表  2) 外键  3) 视图  4) 参考数据
--- 对象统计   : 24 张表 / 204 个字段 / 53 个外键 / 27 个 CHECK / 2 个视图
+-- 对象统计   : 24 张表 / 205 个字段 / 53 个外键 / 28 个 CHECK / 2 个视图
 -- 生成方式   : build/gen_ddl.py 读取 build/spec_model.py 自动生成，请勿手工修改
 -- =============================================================================
 
@@ -177,11 +177,14 @@ CREATE TABLE `material_version` (
   `uploader_person_id` BIGINT UNSIGNED NOT NULL COMMENT '上传人ID',
   `uploaded_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
   `change_note` VARCHAR(500) COMMENT '修改说明',
+  `access_level` VARCHAR(20) NOT NULL DEFAULT 'RESTRICTED' COMMENT '版本访问级别',
   PRIMARY KEY (`version_id`),
   UNIQUE KEY `uk_material_version_material_id_version_no` (`material_id`, `version_no`),
   UNIQUE KEY `uk_material_version_storage_key` (`storage_key`),
   KEY `idx_material_version_sha256` (`sha256`),
-  CONSTRAINT `ck_version_positive` CHECK (version_no >= 1)
+  KEY `idx_material_version_material_id_access_level` (`material_id`, `access_level`),
+  CONSTRAINT `ck_version_positive` CHECK (version_no >= 1),
+  CONSTRAINT `ck_material_version_access_level` CHECK (`access_level` IN ('PUBLIC', 'RESTRICTED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='材料版本';
 
 -- ---------- 表：汇交批次（submission_batch）--------------------------------------
@@ -410,64 +413,64 @@ CREATE TABLE `operation_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作日志';
 
 -- ---------- 2. 外键约束 ------------------------------------------------------
--- 统一在建表后添加，避免循环引用；均使用 ON DELETE RESTRICT / ON UPDATE RESTRICT，
--- 历史数据不得级联删除，例外处已显式注明（CASCADE / SET NULL）。
+-- 统一在建表后添加，避免循环引用；53 个外键全部使用 ON DELETE RESTRICT / ON UPDATE RESTRICT，
+-- 历史数据不得级联删除；删除父行必须先由业务把子行处理到可删除状态。
 
-ALTER TABLE `institute` ADD CONSTRAINT `fk_institute_leader_person_id` FOREIGN KEY (`leader_person_id`) REFERENCES `person` (`person_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
+ALTER TABLE `institute` ADD CONSTRAINT `fk_institute_leader_person_id` FOREIGN KEY (`leader_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `person` ADD CONSTRAINT `fk_person_institute_id` FOREIGN KEY (`institute_id`) REFERENCES `institute` (`institute_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `account` ADD CONSTRAINT `fk_account_person_id` FOREIGN KEY (`person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `person_role` ADD CONSTRAINT `fk_person_role_person_id` FOREIGN KEY (`person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `person_role` ADD CONSTRAINT `fk_person_role_role_code` FOREIGN KEY (`role_code`) REFERENCES `role` (`role_code`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `person_role` ADD CONSTRAINT `fk_person_role_institute_id` FOREIGN KEY (`institute_id`) REFERENCES `institute` (`institute_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
-ALTER TABLE `person_role` ADD CONSTRAINT `fk_person_role_granted_by_person_id` FOREIGN KEY (`granted_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
+ALTER TABLE `person_role` ADD CONSTRAINT `fk_person_role_institute_id` FOREIGN KEY (`institute_id`) REFERENCES `institute` (`institute_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+ALTER TABLE `person_role` ADD CONSTRAINT `fk_person_role_granted_by_person_id` FOREIGN KEY (`granted_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `paper` ADD CONSTRAINT `fk_paper_institute_id` FOREIGN KEY (`institute_id`) REFERENCES `institute` (`institute_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `paper` ADD CONSTRAINT `fk_paper_owner_person_id` FOREIGN KEY (`owner_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `paper_author` ADD CONSTRAINT `fk_paper_author_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `paper_author` ADD CONSTRAINT `fk_paper_author_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `paper_author` ADD CONSTRAINT `fk_paper_author_person_id` FOREIGN KEY (`person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `paper_maintainer` ADD CONSTRAINT `fk_paper_maintainer_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `paper_maintainer` ADD CONSTRAINT `fk_paper_maintainer_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `paper_maintainer` ADD CONSTRAINT `fk_paper_maintainer_person_id` FOREIGN KEY (`person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `paper_maintainer` ADD CONSTRAINT `fk_paper_maintainer_granted_by_person_id` FOREIGN KEY (`granted_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `material` ADD CONSTRAINT `fk_material_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `material` ADD CONSTRAINT `fk_material_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `material` ADD CONSTRAINT `fk_material_created_by_person_id` FOREIGN KEY (`created_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `material_version` ADD CONSTRAINT `fk_material_version_material_id` FOREIGN KEY (`material_id`) REFERENCES `material` (`material_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `material_version` ADD CONSTRAINT `fk_material_version_material_id` FOREIGN KEY (`material_id`) REFERENCES `material` (`material_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `material_version` ADD CONSTRAINT `fk_material_version_uploader_person_id` FOREIGN KEY (`uploader_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `submission_batch` ADD CONSTRAINT `fk_submission_batch_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `submission_batch` ADD CONSTRAINT `fk_submission_batch_initiator_person_id` FOREIGN KEY (`initiator_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `batch_paper_snapshot` ADD CONSTRAINT `fk_batch_paper_snapshot_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `batch_paper_snapshot` ADD CONSTRAINT `fk_batch_paper_snapshot_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `batch_paper_snapshot` ADD CONSTRAINT `fk_batch_paper_snapshot_paper_version_id` FOREIGN KEY (`paper_version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `batch_author` ADD CONSTRAINT `fk_batch_author_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `batch_author` ADD CONSTRAINT `fk_batch_author_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `batch_author` ADD CONSTRAINT `fk_batch_author_person_id` FOREIGN KEY (`person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `batch_material` ADD CONSTRAINT `fk_batch_material_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `batch_material` ADD CONSTRAINT `fk_batch_material_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `batch_material` ADD CONSTRAINT `fk_batch_material_material_id` FOREIGN KEY (`material_id`) REFERENCES `material` (`material_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `batch_material` ADD CONSTRAINT `fk_batch_material_version_id` FOREIGN KEY (`version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `batch_experiment` ADD CONSTRAINT `fk_batch_experiment_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `batch_experiment` ADD CONSTRAINT `fk_batch_experiment_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `batch_experiment` ADD CONSTRAINT `fk_batch_experiment_run_id` FOREIGN KEY (`run_id`) REFERENCES `experiment_run` (`run_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `submission` ADD CONSTRAINT `fk_submission_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `submission_batch` (`batch_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `submission` ADD CONSTRAINT `fk_submission_submitter_person_id` FOREIGN KEY (`submitter_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `submission` ADD CONSTRAINT `fk_submission_accepted_by_person_id` FOREIGN KEY (`accepted_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
-ALTER TABLE `submission` ADD CONSTRAINT `fk_submission_reviewer_person_id` FOREIGN KEY (`reviewer_person_id`) REFERENCES `person` (`person_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
-ALTER TABLE `experiment` ADD CONSTRAINT `fk_experiment_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `submission` ADD CONSTRAINT `fk_submission_accepted_by_person_id` FOREIGN KEY (`accepted_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+ALTER TABLE `submission` ADD CONSTRAINT `fk_submission_reviewer_person_id` FOREIGN KEY (`reviewer_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+ALTER TABLE `experiment` ADD CONSTRAINT `fk_experiment_paper_id` FOREIGN KEY (`paper_id`) REFERENCES `paper` (`paper_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `experiment` ADD CONSTRAINT `fk_experiment_created_by_person_id` FOREIGN KEY (`created_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `experiment_run` ADD CONSTRAINT `fk_experiment_run_experiment_id` FOREIGN KEY (`experiment_id`) REFERENCES `experiment` (`experiment_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `experiment_run` ADD CONSTRAINT `fk_experiment_run_experiment_id` FOREIGN KEY (`experiment_id`) REFERENCES `experiment` (`experiment_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `experiment_run` ADD CONSTRAINT `fk_experiment_run_code_version_id` FOREIGN KEY (`code_version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `experiment_run` ADD CONSTRAINT `fk_experiment_run_data_version_id` FOREIGN KEY (`data_version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `experiment_run` ADD CONSTRAINT `fk_experiment_run_log_version_id` FOREIGN KEY (`log_version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `experiment_run` ADD CONSTRAINT `fk_experiment_run_operator_person_id` FOREIGN KEY (`operator_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `experiment_result` ADD CONSTRAINT `fk_experiment_result_run_id` FOREIGN KEY (`run_id`) REFERENCES `experiment_run` (`run_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `experiment_result` ADD CONSTRAINT `fk_experiment_result_run_id` FOREIGN KEY (`run_id`) REFERENCES `experiment_run` (`run_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `experiment_result` ADD CONSTRAINT `fk_experiment_result_result_version_id` FOREIGN KEY (`result_version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `access_request` ADD CONSTRAINT `fk_access_request_applicant_person_id` FOREIGN KEY (`applicant_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `access_request` ADD CONSTRAINT `fk_access_request_version_id` FOREIGN KEY (`version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `access_request` ADD CONSTRAINT `fk_access_request_decided_by_person_id` FOREIGN KEY (`decided_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
+ALTER TABLE `access_request` ADD CONSTRAINT `fk_access_request_decided_by_person_id` FOREIGN KEY (`decided_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `access_grant` ADD CONSTRAINT `fk_access_grant_request_id` FOREIGN KEY (`request_id`) REFERENCES `access_request` (`request_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `access_grant` ADD CONSTRAINT `fk_access_grant_version_id` FOREIGN KEY (`version_id`) REFERENCES `material_version` (`version_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `access_grant` ADD CONSTRAINT `fk_access_grant_granted_person_id` FOREIGN KEY (`granted_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `access_grant` ADD CONSTRAINT `fk_access_grant_approved_by_person_id` FOREIGN KEY (`approved_by_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-ALTER TABLE `operation_log` ADD CONSTRAINT `fk_operation_log_operator_account_id` FOREIGN KEY (`operator_account_id`) REFERENCES `account` (`account_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
-ALTER TABLE `operation_log` ADD CONSTRAINT `fk_operation_log_operator_person_id` FOREIGN KEY (`operator_person_id`) REFERENCES `person` (`person_id`) ON DELETE SET NULL ON UPDATE RESTRICT;
+ALTER TABLE `operation_log` ADD CONSTRAINT `fk_operation_log_operator_account_id` FOREIGN KEY (`operator_account_id`) REFERENCES `account` (`account_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+ALTER TABLE `operation_log` ADD CONSTRAINT `fk_operation_log_operator_person_id` FOREIGN KEY (`operator_person_id`) REFERENCES `person` (`person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 -- 复合外键：确认记录必须对应本批次名单中的作者（任务书第六节第 2 条）
-ALTER TABLE `author_confirmation` ADD CONSTRAINT `fk_author_confirmation_batch_author` FOREIGN KEY (`batch_id`, `person_id`) REFERENCES `batch_author` (`batch_id`, `person_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `author_confirmation` ADD CONSTRAINT `fk_author_confirmation_batch_author` FOREIGN KEY (`batch_id`, `person_id`) REFERENCES `batch_author` (`batch_id`, `person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 -- 复合外键：确认记录必须对应本批次名单中的作者（任务书第六节第 2 条）
-ALTER TABLE `confirmation_history` ADD CONSTRAINT `fk_confirmation_history_batch_author` FOREIGN KEY (`batch_id`, `person_id`) REFERENCES `batch_author` (`batch_id`, `person_id`) ON DELETE CASCADE ON UPDATE RESTRICT;
+ALTER TABLE `confirmation_history` ADD CONSTRAINT `fk_confirmation_history_batch_author` FOREIGN KEY (`batch_id`, `person_id`) REFERENCES `batch_author` (`batch_id`, `person_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 SET FOREIGN_KEY_CHECKS = 1;
 

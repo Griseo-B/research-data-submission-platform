@@ -74,8 +74,8 @@ SET FOREIGN_KEY_CHECKS = 0;
         out.append('')
 
     out.append("-- ---------- 2. 外键约束 ------------------------------------------------------")
-    out.append("-- 统一在建表后添加，避免循环引用；均使用 ON DELETE RESTRICT / ON UPDATE RESTRICT，")
-    out.append("-- 历史数据不得级联删除，例外处已显式注明（CASCADE / SET NULL）。\n")
+    out.append("-- 统一在建表后添加，避免循环引用；53 个外键全部使用 ON DELETE RESTRICT / ON UPDATE RESTRICT，")
+    out.append("-- 历史数据不得级联删除；删除父行必须先由业务把子行处理到可删除状态。\n")
     for t in M.TABLES:
         for f in t.get('fk', []):
             nm = f"fk_{t['name']}_{f['col']}"

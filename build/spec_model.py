@@ -32,6 +32,8 @@ ENUMS = {
         ("PUBLIC", "公开"), ("INSTITUTE", "研究所内部"),
         ("PROJECT", "项目成员"), ("PRIVATE", "指定人员"),
     ],
+    # 版本级公开级别：只决定“下载是否免 grant”，不替代论文级 PUBLIC_LEVEL
+    "VERSION_ACCESS_LEVEL": [("PUBLIC", "公开"), ("RESTRICTED", "受限")],
     "AUTHOR_TYPE": [("INTERNAL", "内部作者"), ("EXTERNAL", "外部作者")],
     "MAINTAINER_SCOPE": [("MATERIAL", "仅材料"), ("EXPERIMENT", "仅实验"), ("ALL", "材料与实验")],
     "MATERIAL_TYPE": [
@@ -96,7 +98,7 @@ TABLES = [
              C("created_at", "DATETIME", "创建时间", d="CURRENT_TIMESTAMP"),
              C("updated_at", "DATETIME", "更新时间", d="CURRENT_TIMESTAMP", on_update=True),
          ],
-         uq=[("code",), ("name",)], fk=[FK("leader_person_id", "person", on_delete="SET NULL")],
+         uq=[("code",), ("name",)], fk=[FK("leader_person_id", "person", on_delete="RESTRICT")],
          ck=[E("status", "INSTITUTE_STATUS")]),
 
     dict(name="person", cn="人员", grp="A", note="人员档案与登录账号分离：离职只改状态不删记录，历史作者关系得以保留；工号/学号在研究所内唯一。",
@@ -156,8 +158,8 @@ TABLES = [
                gen="IF(revoked_at IS NULL, 1, NULL)"),
          ],
          uq=[("person_id", "role_code", "active_role")], fk=[FK("person_id", "person"), FK("role_code", "role", "role_code"),
-                                                            FK("institute_id", "institute", on_delete="SET NULL"),
-                                                            FK("granted_by_person_id", "person", on_delete="SET NULL")],
+                                                            FK("institute_id", "institute", on_delete="RESTRICT"),
+                                                            FK("granted_by_person_id", "person", on_delete="RESTRICT")],
          ck=[], idx=[("role_code",)]),
 
     # ============================================================ B 论文与材料
@@ -193,7 +195,7 @@ TABLES = [
              C("created_at", "DATETIME", "创建时间", d="CURRENT_TIMESTAMP"),
          ],
          uq=[("paper_id", "person_id"), ("paper_id", "author_order")],
-         fk=[FK("paper_id", "paper", on_delete="CASCADE"), FK("person_id", "person")],
+         fk=[FK("paper_id", "paper", on_delete="RESTRICT"), FK("person_id", "person")],
          ck=[E("author_type", "AUTHOR_TYPE"), ("ck_order_positive", None, "author_order >= 1")],
          idx=[("person_id",)]),
 
@@ -208,7 +210,7 @@ TABLES = [
              C("revoked_at", "DATETIME", "撤销时间", nn=False),
          ],
          uq=[("paper_id", "person_id")],
-         fk=[FK("paper_id", "paper", on_delete="CASCADE"), FK("person_id", "person"),
+         fk=[FK("paper_id", "paper", on_delete="RESTRICT"), FK("person_id", "person"),
              FK("granted_by_person_id", "person")],
          ck=[E("scope", "MAINTAINER_SCOPE")], idx=[("person_id",)]),
 
@@ -224,10 +226,10 @@ TABLES = [
              C("updated_at", "DATETIME", "更新时间", d="CURRENT_TIMESTAMP", on_update=True),
          ],
          uq=[("paper_id", "name")],
-         fk=[FK("paper_id", "paper", on_delete="CASCADE"), FK("created_by_person_id", "person")],
+         fk=[FK("paper_id", "paper", on_delete="RESTRICT"), FK("created_by_person_id", "person")],
          ck=[E("material_type", "MATERIAL_TYPE")], idx=[("material_type",)]),
 
-    dict(name="material_version", cn="材料版本", grp="B", note="版本号在同一材料内递增且唯一；存储标识全局唯一指向文件系统对象；保存 SHA-256 供完整性校验，禁止原地覆盖（由应用与触发器共同保证只增不改）。",
+    dict(name="material_version", cn="材料版本", grp="B", note="版本号在同一材料内递增且唯一；存储标识全局唯一指向文件系统对象；保存 SHA-256 供完整性校验，禁止原地覆盖（由应用层 + 仅 INSERT 权限保证；P1 可选触发器兜底）。access_level 只决定下载是否免 grant，仍受论文 public_level 发现上限约束。",
          cols=[
              C("version_id", "BIGINT UNSIGNED", "版本ID", ai=True, pk=True),
              C("material_id", "BIGINT UNSIGNED", "材料ID"),
@@ -240,10 +242,13 @@ TABLES = [
              C("uploader_person_id", "BIGINT UNSIGNED", "上传人ID"),
              C("uploaded_at", "DATETIME", "上传时间", d="CURRENT_TIMESTAMP"),
              C("change_note", "VARCHAR(500)", "修改说明", nn=False),
+             C("access_level", "VARCHAR(20)", "版本访问级别", d="'RESTRICTED'"),
          ],
          uq=[("material_id", "version_no"), ("storage_key",)],
-         fk=[FK("material_id", "material", on_delete="CASCADE"), FK("uploader_person_id", "person")],
-         ck=[("ck_version_positive", None, "version_no >= 1")], idx=[("sha256",)]),
+         fk=[FK("material_id", "material", on_delete="RESTRICT"), FK("uploader_person_id", "person")],
+         ck=[("ck_version_positive", None, "version_no >= 1"),
+             E("access_level", "VERSION_ACCESS_LEVEL")],
+         idx=[("sha256",), ("material_id", "access_level")]),
 
     # ============================================================ C 汇交批次与确认
     dict(name="submission_batch", cn="汇交批次", grp="C", note="一次送审一个批次；生成列 active_paper_id 配合唯一索引，实现“同一论文同一时间只允许一个未结束批次”，无需应用层加锁。",
@@ -279,7 +284,7 @@ TABLES = [
              C("paper_version_id", "BIGINT UNSIGNED", "论文版本ID（材料版本）"),
              C("frozen_at", "DATETIME", "冻结时间", d="CURRENT_TIMESTAMP"),
          ],
-         uq=[], fk=[FK("batch_id", "submission_batch", on_delete="CASCADE"),
+         uq=[], fk=[FK("batch_id", "submission_batch", on_delete="RESTRICT"),
                     FK("paper_version_id", "material_version")],
          ck=[E("public_level", "PUBLIC_LEVEL")]),
 
@@ -293,7 +298,7 @@ TABLES = [
              C("affiliation", "VARCHAR(200)", "单位", nn=False),
          ],
          uq=[("batch_id", "author_order")],
-         fk=[FK("batch_id", "submission_batch", on_delete="CASCADE"), FK("person_id", "person")],
+         fk=[FK("batch_id", "submission_batch", on_delete="RESTRICT"), FK("person_id", "person")],
          ck=[E("author_type", "AUTHOR_TYPE"), ("ck_ba_order", None, "author_order >= 1")],
          idx=[("person_id",)]),
 
@@ -307,7 +312,7 @@ TABLES = [
              C("version_no", "INT", "版本号（冗余）"),
          ],
          uq=[("batch_id", "version_id")],
-         fk=[FK("batch_id", "submission_batch", on_delete="CASCADE"),
+         fk=[FK("batch_id", "submission_batch", on_delete="RESTRICT"),
              FK("material_id", "material"), FK("version_id", "material_version")],
          ck=[E("material_type", "MATERIAL_TYPE")], idx=[("material_id",)]),
 
@@ -321,7 +326,7 @@ TABLES = [
              C("sw_env_snapshot", "VARCHAR(300)", "软件环境快照", nn=False),
          ],
          uq=[("batch_id", "run_id")],
-         fk=[FK("batch_id", "submission_batch", on_delete="CASCADE"), FK("run_id", "experiment_run")],
+         fk=[FK("batch_id", "submission_batch", on_delete="RESTRICT"), FK("run_id", "experiment_run")],
          ck=[], idx=[("run_id",)]),
 
     dict(name="author_confirmation", cn="作者确认（当前有效）", grp="C", note="每批次每作者仅一行，只保存“当前有效状态”，天然满足“同一批次同一作者只有一个当前有效确认”；复合外键指向 batch_author，确保确认人不属于本批次名单时无法插入。",
@@ -363,8 +368,8 @@ TABLES = [
          ],
          uq=[("batch_id",)],
          fk=[FK("batch_id", "submission_batch"), FK("submitter_person_id", "person"),
-             FK("accepted_by_person_id", "person", on_delete="SET NULL"),
-             FK("reviewer_person_id", "person", on_delete="SET NULL")],
+             FK("accepted_by_person_id", "person", on_delete="RESTRICT"),
+             FK("reviewer_person_id", "person", on_delete="RESTRICT")],
          ck=[E("status", "SUBMISSION_STATUS"), E("decision", "REVIEW_DECISION"),
              ("ck_reject_comment", None, "decision IS NULL OR decision = 'APPROVE' OR comment IS NOT NULL")],
          idx=[("status",)]),
@@ -382,7 +387,7 @@ TABLES = [
              C("created_at", "DATETIME", "创建时间", d="CURRENT_TIMESTAMP"),
              C("updated_at", "DATETIME", "更新时间", d="CURRENT_TIMESTAMP", on_update=True),
          ],
-         uq=[], fk=[FK("paper_id", "paper", on_delete="CASCADE"), FK("created_by_person_id", "person")],
+         uq=[], fk=[FK("paper_id", "paper", on_delete="RESTRICT"), FK("created_by_person_id", "person")],
          ck=[]),
 
     dict(name="experiment_run", cn="实验运行", grp="E", note="每次运行记录实际使用的代码/数据/日志版本（外键指向具体 material_version），追溯时不取最新版本；类型是否正确由触发器校验。",
@@ -400,7 +405,7 @@ TABLES = [
              C("run_status", "VARCHAR(20)", "运行状态", d="'RUNNING'"),
              C("operator_person_id", "BIGINT UNSIGNED", "操作人ID"),
          ],
-         uq=[], fk=[FK("experiment_id", "experiment", on_delete="CASCADE"),
+         uq=[], fk=[FK("experiment_id", "experiment", on_delete="RESTRICT"),
                     FK("code_version_id", "material_version"), FK("data_version_id", "material_version"),
                     FK("log_version_id", "material_version"), FK("operator_person_id", "person")],
          ck=[E("run_status", "RUN_STATUS"),
@@ -417,7 +422,7 @@ TABLES = [
              C("conclusion", "VARCHAR(500)", "结论说明", nn=False),
          ],
          uq=[("run_id", "result_version_id")],
-         fk=[FK("run_id", "experiment_run", on_delete="CASCADE"), FK("result_version_id", "material_version")],
+         fk=[FK("run_id", "experiment_run", on_delete="RESTRICT"), FK("result_version_id", "material_version")],
          ck=[], idx=[("result_version_id",)]),
 
     # ============================================================ F 共享与审计
@@ -434,7 +439,7 @@ TABLES = [
              C("decision_note", "VARCHAR(500)", "审批意见", nn=False),
          ],
          uq=[], fk=[FK("applicant_person_id", "person"), FK("version_id", "material_version"),
-                    FK("decided_by_person_id", "person", on_delete="SET NULL")],
+                    FK("decided_by_person_id", "person", on_delete="RESTRICT")],
          ck=[E("status", "REQUEST_STATUS")], idx=[("status",), ("version_id",)]),
 
     dict(name="access_grant", cn="访问授权", grp="F", note="授权精确到材料版本：新增版本不会自动继承；valid_to 与 revoked_at 支持有效期与撤销（提高要求）；下载次数用于统计。",
@@ -467,8 +472,8 @@ TABLES = [
              C("detail", "JSON", "变更摘要", nn=False),
              C("created_at", "DATETIME", "发生时间", d="CURRENT_TIMESTAMP"),
          ],
-         uq=[], fk=[FK("operator_account_id", "account", on_delete="SET NULL"),
-                    FK("operator_person_id", "person", on_delete="SET NULL")],
+         uq=[], fk=[FK("operator_account_id", "account", on_delete="RESTRICT"),
+                    FK("operator_person_id", "person", on_delete="RESTRICT")],
          ck=[], idx=[("target_type", "target_id"), ("created_at",)]),
 ]
 
@@ -476,9 +481,9 @@ TABLES = [
 COMPOSITE_FK = [
     # 确认记录必须对应本批次名单中的作者（任务书第六节第 2 条）
     dict(table="author_confirmation", cols=["batch_id", "person_id"], ref_table="batch_author",
-         ref_cols=["batch_id", "person_id"], on_delete="CASCADE"),
+         ref_cols=["batch_id", "person_id"], on_delete="RESTRICT"),
     dict(table="confirmation_history", cols=["batch_id", "person_id"], ref_table="batch_author",
-         ref_cols=["batch_id", "person_id"], on_delete="CASCADE"),
+         ref_cols=["batch_id", "person_id"], on_delete="RESTRICT"),
 ]
 
 # ---------------------------------------------------------------- 外键解析
