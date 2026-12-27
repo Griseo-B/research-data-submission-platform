@@ -1,0 +1,47 @@
+﻿
+> srhd-platform@1.0.0 test:sql
+> node tests/run-sql-tests.js
+
+重置数据库 paper_submission …
+初始化权限（首次 REVOKE 报 1141 由 --force 跳过，属预期）…
+ERROR 1141 (42000) at line 22: There is no such grant defined for user 'srhd_app' on host '%'
+
+数据库重置完成。种子文件已写入 storage/，演示数据已载入。
+[PASS] 基表 24 张（实际 24）
+[PASS] 视图 2 个（实际 2）
+[PASS] 存储过程 1 个（实际 1）
+[PASS] 外键 53 个（实际 53）
+[PASS] 外键删除/更新规则均为 RESTRICT（实际 0）
+[PASS] CHECK 约束 28 条（实际 28）
+[PASS] 角色参考数据 5 条（实际 5）
+[PASS] 触发器 32 个（20 P0 + 9 P1 + 3 审计）（实际 32）
+[PASS] 全部 20 个 P0 触发器已安装
+[PASS] 全部 9 个 P1 触发器已安装
+[PASS] 全部 3 个审计触发器已安装
+[PASS] v_submission_overview 可查询且种子批次一致
+[PASS] v_batch_confirmation_progress 可查询且为 3/4
+[PASS] 全部材料版本在 storage/ 有对应文件（实际 0）
+[PASS] P0：operation_log 禁止 UPDATE（E4102）
+[PASS] P0：confirmation_history 禁止 DELETE（E4101）
+[PASS] P0：author_confirmation 禁止 DELETE（E4103）
+[PASS] 应用账号无 material_version UPDATE 权限（版本只追加）
+[PASS] 存储过程拒绝 3/4 批次提交（p_ok）（实际 0）
+[PASS] 存储过程返回 E4001（实际 E4001）
+[PASS] 存储过程失败消息含未确认人数
+[PASS] 存储过程失败不生成送审单（p_submission_id）（实际 null）
+[PASS] 失败提交不留下 submission 行（实际 0）
+[PASS] 管理员调用提交过程返回 E4003（实际 E4003）
+[PASS] 失败提交后批次仍为 PENDING_AUTHORS（实际 PENDING_AUTHORS）
+[PASS] 02-query.sql 可由应用账号只读执行
+[PASS] Q1 输出作者确认明细且含未确认作者
+[PASS] Q2 输出研究所未完成确认论文
+[PASS] Q3 输出结果反向追溯（含代码/数据/日志版本）
+  EXPLAIN 作者待办：ba:ref:idx_batch_author_person_id:1 | b:eq_ref:PRIMARY:1 | p:eq_ref:PRIMARY:1
+[PASS] EXPLAIN 作者待办可执行
+[PASS] 作者待办执行计划使用索引
+  EXPLAIN 结果反向追溯：er:ref:idx_experiment_result_result_version_id:1 | run:eq_ref:PRIMARY:1 | cv:eq_ref:PRIMARY:1 | dv:eq_ref:PRIMARY:1
+[PASS] EXPLAIN 结果反向追溯可执行
+[PASS] 结果反向追溯执行计划使用索引
+
+SQL 测试汇总：共 33 项，通过 33 项，失败 0 项。
+

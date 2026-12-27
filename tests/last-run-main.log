@@ -1,0 +1,67 @@
+﻿
+> srhd-platform@1.0.0 test
+> node tests/run-tests.js
+
+============================================================
+ 数据库系统概论大作业：自动化验收测试
+ 测试范围：主流程、权限越权、重复操作、并发、事务回滚、版本级授权
+============================================================
+重置测试数据库并生成种子文件……
+重置数据库 paper_submission …
+初始化权限（首次 REVOKE 报 1141 由 --force 跳过，属预期）…
+ERROR 1141 (42000) at line 22: There is no such grant defined for user 'srhd_app' on host '%'
+
+数据库重置完成。种子文件已写入 storage/，演示数据已载入。
+测试 HTTP 服务：http://127.0.0.1:51376
+7 个演示账号登录成功。
+
+[PASS] 00 初始种子数据 — batch1=PENDING_AUTHORS，作者4、已确认3、未确认周文彬，快照论文版本1，材料8项
+[PASS] A1 未全员确认时负责人提交送审被拒 — E4001：还有 1 位作者未确认，无法提交送审
+[PASS] A2 未送审时管理员只可查看，不能受理/审核/确认 — 受理/审核返回 E4002/E4002，负责人受理/审核 E4003/E4003，管理员确认 E4003
+[PASS] A3 非名单人员携带他人 person_id 也不能代确认 — 王晓/刘强/赵敏均被拒：E4003/E4003/E4003，确认仍为3/4，周文彬仍PENDING
+[PASS] A4 空作者名单不能建立批次或通过作者确认 — paper 3：建批次 E4001、空名单 E4001，未生成批次
+[PASS] C1 角色边界与跨项目访问控制 — 管理接口 E4003/E4003，审计 E4003，非负责人建批次 E4003，跨项目论文/文件 E4003/E4003
+[PASS] B1 活跃批次冻结论文信息与作者名单 — 作者修改 E4002、论文修改 E4002，标题与名单保持不变（4作者/8材料）
+[PASS] D1 重复确认不产生重复有效确认记录和确认历史 — 确认历史 3 → 3，确认人数仍为3/4
+[PASS] 主流程1 最后一位作者确认后进入 AUTHORS_CONFIRMED — batch1=AUTHORS_CONFIRMED，4/4 已确认，确认历史4条
+[PASS] 主流程2 负责人提交送审、管理员受理 — submission 1：SUBMITTED→ACCEPTED，batch1 PENDING_REVIEW→IN_REVIEW
+[PASS] 主流程3 管理员因环境信息不足退回；REJECT 必须填写意见 — E4000（退回必须填意见）；退回后 batch1=REJECTED，submission=DECIDED/REJECT，快照与8项材料保留
+[PASS] 主流程4 负责人上传实验环境说明新版本（README V2） — material 8 V2 → version 13，SHA-256 与上传文件一致，已生成 MATERIAL_VERSION_CREATE 审计
+[PASS] 主流程5 新建第二批次并冻结当前论文、作者和材料版本 — batch2=2，PENDING_AUTHORS，作者4，材料版本 1,2,3,4,5,6,7,9,10,13；batch1 仍保留8项旧材料
+[PASS] 主流程6 第二批次全部作者重新确认 — 批次2 重新确认：4/4，历史4条，状态 AUTHORS_CONFIRMED
+[PASS] B2 活跃批次期间新增材料版本不自动进入当前批次 — 原始数据V3 → version 14（RESTRICTED），batch2 仍为10项，batch1 仍为8项
+npm.cmd : [E5000] AppError: 提交送审事务失败：TEST_INJECTED_SUBMISSION_FAILURE
+所在位置 行:1 字符: 129
++ ... coding]::new($false); npm.cmd test *> tests/last-run-main.log; $mainE ...
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([E5000] AppErro...MISSION_FAILURE:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    at C:\Users\BronyaGriseo\Desktop\永恒的秘密花园\数据库\大作业\app\services\batches.js:396:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Object.withConnection (C:\Users\BronyaGriseo\Desktop\永恒的秘密花园\数据库\大作业\app\db.js:38:12)
+    at async Object.submitBatch (C:\Users\BronyaGriseo\Desktop\永恒的秘密花园\数据库\大作业\app\services\batches.js:385:3)
+    at async C:\Users\BronyaGriseo\Desktop\永恒的秘密花园\数据库\大作业\app\routes\index.js:131:67 {
+  code: 'E5000',
+  status: 500
+}
+[PASS] F 提交事务中途失败后状态与业务记录完整回滚 — E5000：提交送审事务失败：TEST_INJECTED_SUBMISSION_FAILURE；batch2 仍 AUTHORS_CONFIRMED，submission 计数0
+[PASS] E1 撤回确认先完成时提交送审被拒 — 撤回成功→batch PENDING_AUTHORS；提交被拒 E4001（还有 1 位作者未确认，无法提交送审），无送审单；恢复确认后 AUTHORS_CONFIRMED
+[PASS] E2 提交送审先完成时撤回确认被拒 — 提交成功→PENDING_REVIEW；撤回被拒 E4002，确认仍4/4
+[PASS] D2 重复提交送审不产生重复送审单 — E4002：批次状态不允许提交送审（当前：PENDING_REVIEW）；提交单计数=1
+[PASS] 主流程7 管理员受理第二批次并批准归档 — batch2=ARCHIVED，submission 2=DECIDED/APPROVE；论文 public_level 仍 INSTITUTE，未自动公开
+[PASS] 旧批次快照、确认与材料未被覆盖 — batch1 仍 REJECTED，快照/8项材料/4位作者确认/确认历史均未变；batch2 归档后材料仍为创建时10项
+[PASS] 触发器审计覆盖作者确认、材料新版本、送审与审核结论 — MATERIAL_VERSION_CREATE、AUTHOR_CONFIRM、SUBMISSION_CREATE/APPROVE/REJECT、BATCH_STATUS 均有记录；batch1确认历史4条
+[PASS] G1 数据使用者申请受限版本；公开版本无需申请；重复申请幂等 — E4201：公开版本无需申请访问授权。；申请 version10 → 请求 1，重复申请返回同一请求且数据库仅1条
+[PASS] G2 管理员审批并记录审批人、时间、结论与获准范围 — request 1=APPROVED，审批人赵敏；grant 1 仅 version10、有效期至 2026-12-29；我的授权列表可见
+[PASS] G3 授权精确到版本：可下载获批版本，其他受限版本与其他项目被拒 — 下载 version10 成功（SHA-256=e3e67dcafc4b…，文件名=raw-data-v2.csv）；version3=E4005，新版本V3=E4005，其他项目version12=E4003
+[PASS] G4 申请被驳回不授予访问 — E4000（驳回必须填意见）；请求 2=REJECTED；下载版本9被拒 E4005
+[PASS] G5 撤销授权后不能继续下载获批版本 — grant 1=REVOKED；再次下载 version10 返回 E4005；我的授权列表不再显示该授权
+[PASS] B3/C2 作者名单变更后须新建批次；外部作者不能确认非本人批次 — 论文当前作者3人；旧batch2仍4作者4确认；新建batch3=3（DRAFT，3作者，含V3）；周文彬确认被拒 E4003；草稿删除后 E4040，论文无未结束批次
+[PASS] S1 前端入口与静态资源可访问 — GET /、/app.js、/styles.css 均 HTTP 200；前端包含事件委托绑定
+
+============================================================
+测试汇总：共 29 项，通过 29 项，失败 0 项
+全部自动化验收用例通过。
+============================================================
+

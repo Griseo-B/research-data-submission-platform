@@ -16,8 +16,22 @@ desktop.ini
 
 # 本地数据库实例与日志
 *.log
+# 验收日志作为测试证据入库，不受上面的 *.log 影响
+!tests/last-run-main.log
+!tests/last-run-sql.log
 mysqldata/
+
+# 运行依赖与本地配置
+node_modules/
+.env
+
+# 运行时上传文件；storage/seed 可由 scripts/seed-files.js 重新生成
+storage/uploads/
 
 # 课程要求材料（仅本地使用，不入库）
 /2026-2027学年数据库系统概论-大作业.pdf
 /阶段检查.txt
+
+# 内部评审过程稿与课程文本提取物（仅本地使用，不入库）
+/评审稿-*.md
+/build/01-taskbook-extracted.txt

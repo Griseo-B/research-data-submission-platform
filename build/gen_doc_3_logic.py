@@ -95,10 +95,11 @@ p(doc, '全部 24 张表均满足第三范式（3NF），逐条论证如下：')
 table(doc, ['范式', '要求', '本项目的满足情况'], [
     ['1NF', '每个属性不可再分', '所有列均为原子值。作者名单、材料清单等“多值”内容没有塞进'
                           '逗号分隔字符串，而是独立成表（paper_author、batch_material）'],
-    ['2NF', '非主属性完全依赖于主键（针对复合主键）', '复合主键表共 6 张：paper_author、person_role、'
-                                        'batch_author、batch_material、batch_experiment、author_confirmation。'
-                                        '以批次作者名单为例，author_order、author_type 依赖 (batch_id, person_id) 整体，'
-                                        '不存在只依赖 batch_id 的列——作者的姓名等信息留在 person 表，不在此冗余'],
+    ['2NF', '非主属性完全依赖于主键（针对复合主键）', '复合主键表共 2 张：batch_author、author_confirmation；'
+                                        'paper_author、batch_material、batch_experiment、person_role 等通过唯一约束承载候选键。'
+                                        '以批次作者名单为例，作者类型、单位、是否通讯等非主属性依赖 (batch_id, person_id) 整体，'
+                                        '不存在只依赖 batch_id 的列——作者的姓名等信息留在 person 表，不在此冗余；'
+                                        '作者顺序在批内唯一，由唯一键 (batch_id, author_order) 约束'],
     ['3NF', '非主属性之间不存在传递依赖', '典型例子：material_version 不存“材料名称”“论文标题”，'
                                 '只存 material_id；batch_material 存材料类型与版本号，但这两列是**快照值**'
                                 '（见 1.3），不是对 material/material_version 的实时传递依赖'],
@@ -161,32 +162,37 @@ h(doc, '4.3  索引设计', 2)
 p(doc, '索引分三类：主键（聚簇）、唯一键（承载业务规则，同时服务查询）、普通二级索引（服务外键关联'
        '与列表查询）。下表列出**为本系统四类典型查询**专门设计的索引：')
 table(doc, ['索引名', '表', '列', '类型', '支撑的查询 / 理由'], [
-    ['idx_submission_batch_status', 'submission_batch', 'status, paper_id', '普通（建议）',
-     '管理员待审列表：WHERE status IN (…) ORDER BY submitted_at；也是“一论文一未结束批次”的辅助'],
-    ['uk_submission_batch_active_paper', 'submission_batch', 'active_paper_id（生成列）', '唯一',
+    ['idx_submission_batch_status', 'submission_batch', 'status', '普通',
+     '管理员待审列表：WHERE status IN (…)；配合 (paper_id, batch_no) 可按论文定位批次'],
+    ['uk_submission_batch_active_paper_id', 'submission_batch', 'active_paper_id（生成列）', '唯一',
      '库层保证一论文同时只有一个未结束批次，同时可被“按论文查当前批次”命中'],
-    ['uk_batch_author_person', 'batch_author', 'batch_id, person_id', '唯一（主键）',
-     '作者待办：按 person_id 找待确认批次；也支撑确认记录的复合外键'],
+    ['PRIMARY', 'batch_author', 'batch_id, person_id', '主键（聚簇）',
+     '作者待办：按 batch_id 定位名单、按 (batch_id, person_id) 取名单作者；也支撑确认记录的复合外键'],
     ['idx_batch_author_person_id', 'batch_author', 'person_id', '普通',
      '“我的待办”反向查询：WHERE person_id = ? 找所有所属批次'],
     ['uk_paper_author_paper_id_author_order', 'paper_author', 'paper_id, author_order', '唯一',
      '论文详情页按顺序列出作者；同时保证顺序不重复'],
+    ['idx_experiment_result_result_version_id', 'experiment_result', 'result_version_id', '普通',
+     '结果反向追溯入口：给定结果文件版本，定位 experiment_result 行，再回到运行与输入版本'],
     ['idx_experiment_run_code_version_id', 'experiment_run', 'code_version_id', '普通',
-     '实验结果反向追溯：从版本找运行'],
+     '从代码版本反查使用它的所有实验运行'],
     ['idx_experiment_run_data_version_id', 'experiment_run', 'data_version_id', '普通',
-     '从数据版本找所有引用它的运行'],
-    ['idx_material_version_material_id', 'material_version', 'material_id, version_no', '唯一',
-     '材料版本列表与“取最新版本”'],
-    ['uk_access_grant_version', 'access_grant', 'version_id, granted_person_id', '普通（建议唯一）',
-     '下载鉴权：按 (person, version) 判是否已授权，避免重复授权'],
-    ['idx_operation_log_target', 'operation_log', 'target_type, target_id', '普通',
-     '审计追溯：按对象查全部操作'],
+     '从数据版本反查使用它的所有实验运行'],
+    ['uk_material_version_material_id_version_no', 'material_version', 'material_id, version_no', '唯一',
+     '材料版本列表与版本号唯一（业务不使用“最新版本”指针）'],
+    ['idx_access_grant_granted_person_id', 'access_grant', 'granted_person_id', '普通',
+     '“我的授权”与下载鉴权：按被授权人取有效授权，再判断具体 version_id'],
+    ['idx_access_grant_version_id', 'access_grant', 'version_id', '普通',
+     '按版本查授权记录、审批与撤销情况'],
+    ['idx_operation_log_target_type_target_id', 'operation_log', 'target_type, target_id', '普通',
+     '审计追溯：按对象类型与对象 ID 查全部操作（另有 idx_operation_log_created_at 支撑时间排序）'],
 ], widths=[5.0, 3.2, 3.2, 1.8, 4.8], size=8)
 caption(doc, '表 4-1  面向四类查询的索引设计')
 
 p(doc, '**索引不滥建的理由**：本系统写入远少于读取，但确认/送审是热点写事务，过多的二级索引会放大'
        '锁与写入成本。因此除主键与业务唯一键外，只为“外键列”和“列表页过滤列”建索引；'
-       '低选择性的列（如 is_corresponding）不建索引。执行计划验证在 S2 阶段用 `EXPLAIN` 截图补充。')
+       '低选择性的列（如 is_corresponding）不建索引。执行计划已由 sql/02-query.sql 的两条 `EXPLAIN` '
+       '与 SQL 验收测试验证，实际访问路径见 docs/07-项目报告.docx 第 4.6 节。')
 
 h(doc, '4.4  外键与删除策略', 2)
 p(doc, '全部 53 个外键采用 **RESTRICT**（默认）：被引用的行存在时禁止删除父行。这与“历史不得删除”的'
@@ -222,11 +228,13 @@ table(doc, ['触发器', '时机', '作用', '错误码'], [
 ], widths=[6.2, 4.2, 7.0, 3.0], size=8)
 caption(doc, '表 4-2  P0 触发器清单（共 20 个）')
 
-h(doc, '4.6  快照冻结触发器（P1，9 个，本轮后置）', 2)
+h(doc, '4.6  快照冻结触发器（P1，9 个）', 2)
 p(doc, 'batch_paper_snapshot / batch_material / batch_experiment 三张快照表各需要 3 个触发器（BI/BU/BD），'
        '只允许在 DRAFT 批次写入，批次进入 PENDING_AUTHORS 后冻结。该组共 9 个，放在 '
-       '`sql/04-trigger-p1.sql`，本轮不随 01-schema.sql 自动执行；因此当前交付物只宣称“P0 已落库”，'
-       '不宣称“快照已由库层冻结”。')
+       '`sql/04-trigger-p1.sql`，与 20 个 P0 触发器一起由 scripts/reset-db.js 在初始化时安装，'
+       '因此交付版中非 DRAFT 批次的快照、材料清单与实验环境关联已由数据库层冻结。'
+       '另有 3 个审计触发器（材料新版本、送审单创建、送审状态变化）在 `sql/04-trigger-audit.sql`，'
+       '同样随初始化安装。')
 
 h(doc, '4.7  数据类型选择说明', 2)
 table(doc, ['类型', '用途', '为什么不用别的'], [
@@ -263,10 +271,10 @@ table(doc, ['任务书要求', '实现方式', '违反时的报错（已实测�
     ['批次序号唯一', 'uk_submission_batch_paper_id_batch_no', 'Duplicate entry for key …'],
     ['材料版本号唯一', 'uk_material_version_material_id_version_no', 'Duplicate entry for key …'],
     ['一论文同时仅一个未结束批次', '生成列 active_paper_id + 唯一键', "Duplicate entry '1' for key "
-                                                     "'uk_submission_batch_active_paper'"],
+                                                     "'uk_submission_batch_active_paper_id'"],
     ['确认记录必须对应本批次名单内作者', '复合外键 (batch_id, person_id) → batch_author',
      'Cannot add or update a child row: a foreign key constraint fails'],
-    ['重复提交', 'submission 的 uk_batch_id', "Duplicate entry for key 'uk_submission_batch_id'"],
+    ['重复提交', 'submission 的 uk_submission_batch_id', "Duplicate entry for key 'uk_submission_batch_id'"],
     ['实验引用的版本必须存在', 'experiment_run 三个外键 → material_version', 'Cannot add or update a child row …'],
     ['实验引用的版本类型正确', '由服务层校验（代码/数据/日志三类），并在批次快照中留痕'
      , '业务错误码 E4004'],

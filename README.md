@@ -1,171 +1,210 @@
 # 科研论文原始数据汇交管理平台
 
-数据库系统概论课程大作业 · **阶段性交付（2026-12-01 阶段性交流）**
+数据库系统概论课程大作业 · **最终交付版（V1.0，2026-12）**
 
-本目录包含截至第一次阶段性交流的全部成果：项目任务书、概念结构设计（E-R 图）、
-逻辑结构设计（含数据字典）、功能界面设计（含可交互原型），以及数据库建库脚本。
+面向一个研究所的科研论文原始数据汇交管理平台：支持内部成员、外部作者、维护成员与数据使用者协作，对论文、材料版本、作者确认、批次送审、实验追溯和版本级共享访问进行全流程留痕。数据库使用 MySQL 8.0（InnoDB），应用使用 Node.js 24 + Express 4 + mysql2，前端为原生 HTML/CSS/JS 单页，文件保存在本地文件系统并以 SHA-256 校验。
 
 ---
 
-## 一、交付物清单
+## 一、最终交付物
 
-| 编号 | 内容 | 文件 | 规模 |
+| 编号 | 内容 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| D0 | 项目规范与约定（命名、类型、目录、脚本顺序） | `docs/00-项目规范与约定.md` | — |
-| D1 | 项目任务书（目标 / 功能 / 角色 / 进度 / 分工 / 验收） | `docs/01-项目任务书.docx` | 15 页 / 15 表 / 2 图 |
-| D2 | 概念结构设计与 E-R 图（24 实体 / 22 联系） | `docs/02-概念结构设计与ER图.docx` | 13 页 / 3 表 / 5 图 |
-| D3 | 逻辑结构设计（关系模式、范式、物理设计、完整性、触发器） | `docs/03-逻辑结构设计.docx` | 15 页 / 25 个文档表格 |
-| D4 | 数据字典（表 / 字段 / 约束 / 视图 / 取值域） | `docs/03-数据字典.xlsx` | 6 个工作表 |
-| D5 | 功能界面设计说明（含 12 张原型截图） | `docs/04-功能界面设计说明.docx` | 17 页 / 5 表 / 12 图 |
-| D6 | 可交互界面原型（单文件，双击即开） | `prototype/index.html` | 12 个界面（含登录）/ 11 个业务页 |
-| D7 | 数据库建库脚本（建表 + 视图 + 参考数据） | `sql/01-schema.sql` | 24 表 / 205 字段 / 53 外键 / 28 CHECK |
-| D7b | P0 触发器与最小权限（可选执行） | `sql/04-trigger.sql` / `sql/06-permission.sql` | 20 个 P0 触发器 / 24 表权限矩阵 |
-| D8 | 阶段性汇报 PPT | `docs/05-阶段性汇报.pptx` | 13 页 |
-| — | 图表源文件（E-R 图 / 状态机 / 架构图） | `figures/` | 7 张 PNG |
-| — | 生成脚本（模型、DDL、文档、PPT、截图） | `build/` | 可重跑 |
+| D0 | 项目规范与约定 | [docs/00-项目规范与约定.md](docs/00-项目规范与约定.md) | 命名、类型、分层、脚本顺序、权限口径 |
+| D1 | 项目任务书 | [docs/01-项目任务书.docx](docs/01-项目任务书.docx) | 目标、功能、角色、进度、分工、验收 |
+| D2 | 概念结构设计与 E-R 图 | [docs/02-概念结构设计与ER图.docx](docs/02-概念结构设计与ER图.docx) | 4 张 Chen 记号局部 E-R 图与总体关系图 |
+| D3 | 逻辑结构设计 | [docs/03-逻辑结构设计.docx](docs/03-逻辑结构设计.docx) | 关系模式、范式、物理设计、完整性、触发器 |
+| D4 | 数据字典 | [docs/03-数据字典.xlsx](docs/03-数据字典.xlsx) | 6 个工作表：表/字段/约束/视图/取值域 |
+| D5 | 功能界面设计说明 | [docs/04-功能界面设计说明.docx](docs/04-功能界面设计说明.docx) | 12 个界面（含登录与 11 个业务页）的设计与原型截图 |
+| D6 | 界面原型 | [prototype/index.html](prototype/index.html) | 单文件可点击设计原型（最终运行版见 app/public） |
+| D7 | 阶段性汇报 PPT | [docs/05-阶段性汇报.pptx](docs/05-阶段性汇报.pptx) | 13 页 |
+| D8 | 建库脚本 | [sql/01-schema.sql](sql/01-schema.sql) | 24 张表 / 205 个字段 / 53 个外键 / 28 个 CHECK / 2 个视图 |
+| D9 | 查询、存储过程、触发器、测试、权限脚本 | [sql/](sql/) | 02 查询与 EXPLAIN、03 存储过程、04 三类触发器、05 种子数据、06 权限 |
+| D10 | 应用程序源码 | [app/](app/) + [public/](public/) | Express + mysql2 三层后端、原生单页前端、上传与下载 |
+| D11 | 测试材料 | [tests/](tests/) | 29 项 HTTP 验收 + 33 项 SQL 测试，含可重复并发测试 |
+| D12 | 部署说明 | [docs/06-部署说明.md](docs/06-部署说明.md) | 环境、初始化、启动、账号、存储、测试、故障排查 |
+| D13 | 项目报告 | [docs/07-项目报告.docx](docs/07-项目报告.docx) | 需求、角色权限、状态流转、E-R、关系模式、数据字典、规范化、SQL 编程、测试、分工 |
 
-> 原始材料：`2026-2027学年数据库系统概论-大作业.pdf`（任务书）、`阶段检查.txt`（阶段要求）。
-
----
-
-## 二、交付物与任务要求的对应
-
-| 阶段检查要求 | 本目录中的对应成果 |
-| --- | --- |
-| 项目任务书（目标 / 主要功能 / 分工 / 进度） | `docs/01-项目任务书.docx` 第 2、3、7、8 章 |
-| E-R 图（实体、属性、关系） | `docs/02-概念结构设计与ER图.docx` + `figures/er/` 下 4 张局部图、`figures/er-relational.png` |
-| 逻辑结构设计（表、字段、主外键） | `docs/03-逻辑结构设计.docx` + `docs/03-数据字典.xlsx` + `sql/01-schema.sql` |
-| 功能界面设计（原型或初步页面） | `docs/04-功能界面设计说明.docx` + `prototype/index.html` |
-| 汇报 PPT | `docs/05-阶段性汇报.pptx` |
+数据库规模：24 张基表、205 个字段、53 个外键（全部 ON DELETE/UPDATE RESTRICT）、28 个 CHECK、21 个唯一约束、2 个视图、1 个存储过程、32 个触发器（20 个 P0 + 9 个 P1 + 3 个审计触发器）。界面设计文档给出 12 个界面；最终运行版在保持全流程能力的基础上额外补齐 UI-12“人员与账号管理”。
 
 ---
 
-## 三、快速开始
+## 二、快速开始
 
-### 3.1 看原型（无需环境）
-
-直接用浏览器打开 `prototype/index.html`。首屏可选择 5 个演示身份：
-
-| 身份 | 账号含义 | 建议演示路径 |
-| --- | --- | --- |
-| 研究所管理员 | 审核与授权审批 | 审核看板 → 受理 → 退回修改 |
-| 论文负责人（李明远） | 第 1 作者、通讯作者 | 我的待办 → 批次详情 → 提交送审（3/4 时置灰） |
-| 共同作者（张倩） | 第 2 作者 | 作者确认页 → 确认 / 撤回确认 |
-| 外部作者（周文彬） | 第 4 作者、外单位 | 作者确认页（当前未确认，提交会被 E4001 拦） |
-| 数据使用者（王晓） | 非作者、非成员 | 共享与授权 → 受限版本申请 → 越权下载被拒 |
-
-演示要点：**同一浏览器内切换身份**，观察菜单、按钮、数据范围如何随身份变化；
-直接调用被隐藏的操作（例如 3/4 确认时点提交），会得到错误码而非静默成功。
-
-### 3.2 建库并验证约束
-
-```sql
--- MySQL 8.0.16+（脚本使用 CHECK 约束与生成列）
-CREATE DATABASE paper_submission DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE paper_submission;
-SOURCE sql/01-schema.sql;
-SOURCE sql/04-trigger.sql;   -- 20 个 P0 触发器
-```
-
-权限脚本创建应用账号并收紧授权，必须用 shell 重定向并加 `--force`，不能用 `SOURCE`（第二条 REVOKE 的 1141 会中断，导致只建账号不授权）：
+环境要求：MySQL 8.0.16+（建议 8.0.45）、Node.js 24.x、mysql 命令行客户端、现代浏览器。Windows PowerShell 下请用 `npm.cmd`（不要用被执行策略拦截的 npm.ps1）。详细步骤见 [docs/06-部署说明.md](docs/06-部署说明.md)。
 
 ```powershell
-mysql --force -u root -p < sql/06-permission.sql
+# 1. 安装依赖
+npm.cmd install
+
+# 2. 按本机环境编辑 .env（复制 .env.example，或在已有 .env 上修改）
+#    最少需要：应用端口、MySQL 地址/端口/库名、srhd_app 口令、root 管理员账号
+
+# 3. 重置并初始化数据库（会清空 paper_submission 与 storage/uploads）
+npm.cmd run db:reset
+
+# 4. 启动
+npm.cmd start
 ```
 
-已实测：MySQL 8.0.45，导入成功，24 表 / 205 字段 / 53 外键 / 28 检查约束 / 20 个 P0 触发器，中英文注释正常。
+启动后访问 `http://127.0.0.1:3000`。本机验收使用独立的 3307 实例，.env 已按其配置；其他机器请使用自己的 MySQL 实例并修改 `SRHD_DB_PORT`。
 
-### 3.3 重新生成文档（可选）
+`db:reset` 是破坏性操作，仅用于测试/演示环境；它按依赖顺序执行：
+`01-schema → 04-trigger → 04-trigger-p1 → 04-trigger-audit → 03-proc → 05-test → 06-permission`。
+其中 06 脚本必须用 shell 重定向并加 `--force`，首次执行 REVOKE 报 1141 属于预期。不要对生产库使用 05 的演示种子和 db:reset。
 
-生成脚本均依赖 Python 3.10+ 与 python-docx / python-pptx / openpyxl：
+---
+
+## 三、演示账号与初始状态
+
+全部演示账号初始口令：`Srhd#2026`。
+
+| 登录名 | 人员 | 有效角色 | 演示用途 |
+| --- | --- | --- | --- |
+| admin | 赵敏 | INSTITUTE_ADMIN | 人员/账号维护、受理审核、共享审批、操作审计 |
+| limingyuan | 李明远 | PAPER_OWNER、CO_AUTHOR | 论文 1 负责人、第 1 作者/通讯作者 |
+| zhangqian | 张倩 | CO_AUTHOR | 论文 1 第 2 作者 |
+| chenhao | 陈浩 | PAPER_OWNER、CO_AUTHOR | 论文 1 第 3 作者；同时是对照项目论文 2 负责人 |
+| zhouwenbin | 周文彬 | CO_AUTHOR | 论文 1 第 4 作者、外单位作者；种子批次未确认 |
+| wangxiao | 王晓 | DATA_USER | 非作者的数据使用者，用于版本申请与越权下载验证 |
+| liuqiang | 刘强 | MAINTAINER | 论文 1 维护成员（scope=ALL） |
+
+初始种子状态（重置后）：
+
+- 1 个研究所：科研数据汇交示范研究所（INST-DEMO）。
+- 论文 1（负责人李明远，public_level=INSTITUTE）：4 位作者，李明远第 1 且通讯，周文彬为外单位作者；8 项材料 V1（论文初稿、代码、原始数据、数据字典、配置、日志、结果、环境说明）。
+- 批次 1：PENDING_AUTHORS；4 位作者中 3 位已确认，周文彬未确认；初始待办中可看到 3/4。
+- 实验 run1：软件环境故意写成 “Ubuntu 22.04 / Python 3.11.8”，缺少关键软件版本（PyTorch/CUDA），供管理员在审核中退回。
+- 论文 2：public_level=PROJECT，作为“访问其他项目”的对照项目。
+- 第 6 步的未公开受限版本：代码 V2（version 9）、原始数据 V2（version 10）；第 4 步要上传的 `demo-files/README-env-v2.txt` 已准备好。
+
+界面覆盖：登录与个人待办、人员与账号管理（UI-12）、论文及材料详情、作者确认、管理员审核看板、实验追溯、共享申请与审批、归档查看、操作审计；对应 docs/04 的 12 个界面设计与实现中的 UI-12。
+
+---
+
+## 四、主流程演示路径（对应任务书 6 步）
+
+1. 以 `admin` 登录，查看人员、账号、角色与研究所；以 `limingyuan` 登录，论文 1 已有 4 位作者、8 项材料与 run1。
+2. 当前批次 1 为 PENDING_AUTHORS、3/4；负责人不能提交（E4001），管理员不能受理/审核（E4002），非名单人员不能代确认（E4003）。
+3. 以 `zhouwenbin` 确认后进入 AUTHORS_CONFIRMED（4/4）；负责人提交送审 → PENDING_REVIEW；管理员受理 → IN_REVIEW。
+4. 管理员因环境说明缺少关键软件版本填写意见退回（REJECT）；负责人上传 `README-env-v2.txt` 作为环境说明 V2（version 13）。
+5. 负责人新建批次 2：冻结当前论文、作者名单和最新材料版本；4 位作者重新确认 → 提交 → 管理员受理 → 批准归档。批次 1 仍可查当时的 V1 快照、8 项材料、确认历史与审核结论。
+6. 以 `wangxiao` 申请原始数据 V2（version 10），管理员 approve 后只能下载该版本；下载原始数据 V1、后来新增的 V3、其他项目版本均被拒；从结果文件可反查 run1 → 实际代码/数据/日志版本、参数、硬件/软件环境与日志。撤销授权后再次下载被拒。
+
+以上路径中的每一步都有自动化断言覆盖，见 [tests/README.md](tests/README.md) 与 [tests/last-run-main.log](tests/last-run-main.log)。
+
+---
+
+## 五、系统实现概览
+
+### 5.1 架构
+
+```text
+浏览器（原生 HTML/CSS/JS 单页）
+        │ fetch + HttpOnly Cookie
+        ▼
+routes/        参数解析、会话入口、上传、响应
+        │
+services/      权限、业务规则、事务边界、并发控制
+        │
+dao/           参数化 SQL、结果映射
+        │
+MySQL 8.0 (InnoDB)   +   storage/ 文件系统（storage_key + SHA-256）
+```
+
+- 后端目录：app/routes/index.js、app/services/*.js、app/dao/*.js；认证 app/auth.js，权限单一表达式 app/access.js，事务/连接 app/db.js，错误码 app/errors.js。
+- 服务端在敏感写操作中使用事务与批次行锁；提交送审调用数据库存储过程 `sp_submit_batch_for_review`，由过程自己开启事务、加锁、校验、插入送审单并更新状态。
+- 所有业务写事务都会设置会话变量 `@srhd_actor_account_id`，触发器据此写入操作日志；每个请求都会重新加载账号与人员状态，账号停用或人员离所后旧会话立即失效。
+- 文件存入 storage/uploads，由 multer 限 20 MB；数据库只保存 version_id、storage_key、sha256、size、format 等元数据；下载接口现场校验论文发现权限与版本级授权，不用静态直链。
+
+### 5.2 权限与访问控制
+
+- 5 类角色：INSTITUTE_ADMIN / PAPER_OWNER / CO_AUTHOR / MAINTAINER / DATA_USER；管理员权限限本所，负责人既要是论文负责人又要有有效 PAPER_OWNER 角色，维护成员必须有有效 MAINTAINER 角色和未撤销的 paper_maintainer 记录。
+- 作者确认只以批次作者快照 `batch_author` 为准，必须是本人登录；请求体即使携带其他 person_id 也不会被采用。
+- 论文公开级别：PUBLIC 任意登录用户可见；INSTITUTE 同所可见；PROJECT 的成员为负责人 + 当前作者 + 有效维护成员；PRIVATE 无普通受众。版本级 access_grant 构成“指定人员”授权，被授权人只能看到并下载被授权的版本；不继承其他版本或后续版本。
+- 版本下载：负责人、同所管理员可下载本论文/本所全部版本；普通受众只能下载 PUBLIC 版本，RESTRICTED 版本必须有本版本有效授权；仅凭版本授权可见论文的用户不能看到其他材料、作者名单、批次或实验元数据。
+- 只有有效 DATA_USER 才能提交共享申请；只能申请 RESTRICTED 版本；审批由同所管理员完成；access_request 与 access_grant 均由 P0 触发器守卫，服务层再校验状态与所属研究所。
+
+### 5.3 数据库关键约束与编程对象
+
+- 一论文同时只允许一个未结束批次：生成列 `active_paper_id` + UNIQUE；同论文批次序号唯一（paper_id + batch_no）。
+- 作者不重复、作者顺序不重复；同材料版本号唯一；storage_key 唯一；sha256 用于完整性校验。
+- 确认记录通过复合外键对应 `batch_author`；`author_confirmation` 没有 PENDING 行，未确认为“无记录”，视图用 COALESCE 汇总。
+- 业务历史不删除、不覆盖：确认历史与操作日志由 P0 触发器禁止 UPDATE/DELETE；author_confirmation 禁止 DELETE；批次、材料、确认、送审、授权均追加或版本化。
+- 20 个 P0 触发器守住关键路径（确认审计、名单不可改、确认与批次闭合字段、公开版本禁止申请、授权必须来自 APPROVED 申请等）；9 个 P1 触发器冻结非 DRAFT 批次的快照/材料/实验；3 个独立审计触发器覆盖材料新版本、送审单创建、受理与审核结论。
+- 2 个视图：v_submission_overview（论文当前未结束批次、确认人数/总人数、审核状态、最近更新）、v_batch_confirmation_progress（批次确认进度）。3 类代表查询：作者确认明细、研究所未完成确认论文、实验结果反向追溯；见 sql/02-query.sql 及 EXPLAIN。
+
+---
+
+## 六、测试与一致性
+
+| 命令 | 覆盖 | 最近结果 |
+| --- | --- | --- |
+| npm.cmd test | 主流程 6 步、A–G 异常/并发、权限边界、重复操作、中途失败回滚、版本级授权、审计 | 29/29 通过 |
+| npm.cmd run test:sql | 24 表 / 2 视图 / 53 外键全 RESTRICT / 28 CHECK / 32 触发器 / 存储过程 / 应用权限 / 02 查询 / EXPLAIN | 33/33 通过 |
+| python build/check_consistency.py | 模型数量、既有文档表格数、数据字典、PPT、原型、README 关键词等 35 项 | 35/35 通过 |
+
+并发测试可重复：使用临时 MyISAM 标记表 + root 触发器在关键 DML 内 `DO SLEEP(1)` 拉长持锁窗口，直到轮询到标记后再发起竞争请求；测试结束清理临时对象。E 场景验证了“撤回先完成 → 提交被拒（E4001）”与“提交先完成 → 撤回被拒（E4002）”。F 场景通过临时 BEFORE INSERT 触发器注入失败，确认事务整体回滚且不残留送审单。测试说明和上次日志见 tests/README.md、tests/last-run-main.log、tests/last-run-sql.log。
+
+---
+
+## 七、目录结构
+
+```text
+.
+├─ app/                    Express 后端（routes / services / dao / auth / access / db / errors）
+├─ public/                 运行时前端（index.html / styles.css / app.js）
+├─ sql/                    01-schema、02-query、03-proc、04-trigger(-p1/-audit)、05-test、06-permission
+├─ scripts/                reset-db.js、seed-files.js
+├─ tests/                  run-tests.js、run-sql-tests.js、README.md、最近两次日志
+├─ storage/                seed/（种子文件）与 uploads/（运行时上传）
+├─ demo-files/             第 4 步用环境说明 V2 文件
+├─ docs/                   00～07 文档、数据字典、阶段性 PPT
+├─ figures/                E-R 局部图、总体关系图、状态机、架构图
+├─ prototype/              设计原型（最终运行版在 public/）
+├─ build/                  文档/DDL/图表生成脚本与一致性闸门
+├─ package.json            npm 脚本与依赖
+├─ .env.example            环境变量示例
+└─ README.md               本文件
+```
+
+---
+
+## 八、文档重建（可选）
+
+所有文档的“单一事实来源”是 build/spec_model.py（24 表 / 205 字段 / 53 外键 / 28 CHECK / 2 视图）。修改模型后可重新生成 DDL、图、文档、PPT 与项目报告：
 
 ```powershell
-python build/gen_ddl.py        # 由 spec_model.py 生成 sql/01-schema.sql
-python build/gen_er_chen.py    # 重画 4 张 Chen 记号 E-R 局部图
-python build/gen_er.py         # 重画总体关系图 / 状态机 / 架构图
-python build/gen_doc_1_task.py # 任务书
-python build/gen_doc_2_er.py   # 概念结构设计
-python build/gen_doc_3_logic.py    # 逻辑结构设计 + 数据字典
-python build/gen_doc_4_ui.py   # 界面设计说明
-python build/gen_ppt.py        # 汇报 PPT
+python build/gen_ddl.py
+python build/gen_doc_7_report.py
+python build/check_consistency.py
+# 或按 build.ps1 的全量流程重建（需要 python-docx、python-pptx、openpyxl、Pillow）
 ```
 
-所有文档的“单一事实来源”是 `build/spec_model.py`（24 表 / 205 字段 / 53 外键 / 28 CHECK / 2 视图）。
-改字段只改这一处，DDL、文档、PPT 中的数字与列名同步更新，避免文档与脚本不一致。
+生成文档使用与既有交付文档一致的 A4 版式、字体、图表编号与一致性校验；docs/06 为部署说明，docs/07 为最终项目报告。
 
 ---
 
-## 四、目录结构
+## 九、分工与答辩
 
-```
-大作业/
-├─ README.md                     本文件
-├─ docs/                         交付文档
-│   ├─ 00-项目规范与约定.md
-│   ├─ 01-项目任务书.docx
-│   ├─ 02-概念结构设计与ER图.docx
-│   ├─ 03-逻辑结构设计.docx
-│   ├─ 03-数据字典.xlsx
-│   ├─ 04-功能界面设计说明.docx
-│   └─ 05-阶段性汇报.pptx
-├─ figures/                      图表
-│   ├─ er/er-concept-1..4.png    Chen 记号局部 E-R 图（4 张）
-│   ├─ er-relational.png         总体关系图（crow's foot，24 表）
-│   ├─ state-batch.png           批次状态机（9 态）
-│   └─ arch-system.png           系统分层架构
-├─ prototype/index.html          可交互原型
-├─ sql/01-schema.sql             建库脚本（24 表 / 2 视图）
-├─ sql/04-trigger.sql            20 个 P0 触发器
-├─ sql/04-trigger-p1.sql         9 个 P1 快照冻结触发器（后置，默认不执行）
-├─ sql/06-permission.sql         24 表最小权限矩阵
-└─ build/                        生成脚本与中间产物（不进评分的辅助文件）
-```
+分工沿用 [docs/01-项目任务书.docx](docs/01-项目任务书.docx) 表 7-1（任务书未记录真实姓名，可用课程组队表替换）：
 
----
-
-## 五、数据模型速览
-
-- **24 张表**：组织权限 5、论文材料 5、汇交确认 7、送审审核 1、实验追溯 3、共享审计 3。
-- **核心对象“汇交批次”**：一次汇交 = 一份冻结快照（论文信息、作者名单与顺序、材料版本清单、实验环境）。
-  同一篇论文同一时间只允许一个未结束批次。
-- **9 个状态**：草稿、待共同作者确认、确认完成待提交、待管理员审核、审核中、存在异议、退回修改、已撤回、已归档。
-- **三条“不靠代码自觉”的约束**（均已实测报错），另有 20 个 P0 触发器守住确认历史、名单与审批路径：
-  1. 确认记录必须对应本批次名单内作者 —— 复合外键 `(batch_id, person_id) → batch_author`；
-  2. 一论文仅一个未结束批次 —— 生成列 `active_paper_id` + `UNIQUE`；
-  3. 重复提交同一批次被拒 —— `submission` 上 `uk(batch_id)`、状态列 `CHECK`。
-
-细节见 `docs/03-逻辑结构设计.docx` 第 5 章与 `docs/02` 第 6.1 节。
-
----
-
-## 六、几点说明
-
-1. **脚本编号与执行顺序**：`sql/01-schema.sql` 含建表、外键、2 个视图与角色参考数据；
-   查询、存储过程、触发器、测试数据与权限脚本按 `docs/00` 的编号依次为 02~06（01 已含建表/索引/视图，04 为 20 个 P0 触发器），
-   同一编号顺序在空库上可重复执行。
-2. **原型形态**：`prototype/index.html` 为单文件页面，数据在模块内内存态，
-   每个动作先校验角色与状态、失败返回错误码再提示，因此每一条规则都能被单独点击触发；
-   接口层按 `docs/04` 第 4 章的字段与错误码约定对接，页面不需要改版。
-3. **文档不用自动目录**：章节编号即导航，避免自动目录的页码与实际分页漂移；
-   页边距统一为上下 2.8 / 左右 2.6 cm，表格总宽按 15.5 cm 版心缩放（脚本内已做等比约束）。
-4. **文件与库的分工**：库内只存 `storage_key` 与 SHA-256，文件本身在文件系统；
-   下载一律走“现场查权限 + 临时授权令牌”，不返回静态直链。
-
----
-
-## 七、后续计划
-
-课程未公布后续各阶段的具体截止日期，故这里只固定**顺序与内容**，不写日历日期。
-
-| 顺序 | 内容 | 交付物 |
+| 成员 | 负责内容 | 对应交付 |
 | --- | --- | --- |
-| 1 | REST API、`sp_submit_batch` 提交审核存储过程、提交与撤回确认的并发协调、P1 快照冻结触发器 | `sql/03`、`sql/04-trigger-p1.sql`、`app/server` |
-| 2 | 三类查询接入真实数据、两个视图联调、执行计划对比 | `sql/02-query.sql`、执行计划记录 |
-| 3 | 主流程 6 步 + 7 类异常并发测试（可重复） | `tests/`、测试报告 |
-| 4 | 部署说明、项目报告、演示与分工 | `docs/06`、`docs/07` |
+| 成员一（组长） | 数据建模：A/B/C 表、E-R、逻辑结构、索引约束、数据字典、批次快照设计 | docs/00、docs/02、docs/03、docs/03-数据字典、sql/01 |
+| 成员二 | 服务与事务：D/E 表、后端状态机、提交送审事务、并发、存储过程、触发器、共享授权 | app/、sql/03、sql/04-*、sql/06 |
+| 成员三 | 前端与交互：F 表、全部页面、原型、登录/权限入口、下载鉴权 | public/、prototype/、docs/04 |
+| 成员四 | 测试与文档：测试材料、部署说明、报告统稿、7 类异常/并发验证、PPT | tests/、docs/06、docs/07、docs/05 |
 
-已确定的固定时间点只有两个（见《阶段检查》通知）：11 月 26 日 20:30 前提交组队表、12 月 1 日晚阶段性交流。
+项目报告 [docs/07-项目报告.docx](docs/07-项目报告.docx) 第 7 章给出主流程 6 步与 A–G 各类异常的前置数据、操作步骤、预期结果与实际结果；第 9 章给出演示路径与逐项答辩要点。
 
-验收口径按任务书：“基础要求完成充分即可取得对应评分项满分，提高功能不能替代基础功能及其正确性验证。”
+---
 
+## 十、口径与边界说明
 
+1. **PROJECT 项目成员口径**：负责人 + 当前作者 + 未撤销且持有有效 MAINTAINER 角色的维护成员；docs/00 与报告均已同步。此前“因项目成员表未建而 fail-closed”的阶段口径已废弃。
+2. **版本级授权不继承**：access_grant 精确到 version_id，内容更新只产生新版本；旧授权不自动覆盖新版本。公开版本无需申请（E4201）。
+3. **负责人/管理员直通**：负责人与同所管理员可管理/审核本公司论文全部版本；其他角色（包括作者与维护成员）访问 RESTRICTED 版本也必须持有该版本有效授权。这是课程实现中明确的角色边界。
+4. **IN_REVIEW 后不可由负责人撤回**：必须由管理员退回；PENDING_REVIEW 时负责人整体撤回，送审单保留原 SUBMITTED 历史，批次终止后不可再受理，不伪造审核结论。
+5. **单实例本地部署**：会话在进程内存，重启即失效；文件在本地文件系统；无 Redis/对象存储/病毒扫描。生产化改造建议见 docs/06 第 10 节。
+6. **文档不使用自动目录**：与既有 docs/00～04 保持同一约定，章节编号即导航，避免自动目录页码漂移。

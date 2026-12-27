@@ -16,6 +16,7 @@ python build/gen_doc_2_er.py
 python build/gen_doc_3_logic.py
 python build/gen_doc_4_ui.py
 python build/gen_ppt.py
+python build/gen_doc_7_report.py
 
 if (-not $SkipShots) {
     powershell -NoProfile -ExecutionPolicy Bypass -File build/shots.ps1

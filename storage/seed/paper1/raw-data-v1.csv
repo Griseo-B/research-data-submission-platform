@@ -1,0 +1,4 @@
+sample_id,modality,label,split
+S001,text,0,train
+S002,image,1,train
+S003,text,1,test

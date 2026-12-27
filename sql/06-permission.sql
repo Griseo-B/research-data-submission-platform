@@ -1,7 +1,8 @@
 -- =============================================================================
 -- 科研论文原始数据汇交管理平台  应用账号最小权限
--- 依赖：sql/01-schema.sql、sql/04-trigger.sql
+-- 依赖：sql/01-schema.sql、sql/03-proc.sql、sql/04-trigger.sql、sql/04-trigger-audit.sql
 -- 执行：mysql --force --default-character-set=utf8mb4 -u root -p < 06-permission.sql
+--       （必须在 03-proc.sql 之后执行，存储过程已存在才能授予 EXECUTE）
 --
 -- 注意：
 --   1) 必须加 --force。首次执行时账号可能没有可撤销的授权，REVOKE 会报
@@ -28,16 +29,16 @@ GRANT SELECT ON paper_submission.role TO 'srhd_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON paper_submission.person_role TO 'srhd_app'@'%';
 
 GRANT SELECT, INSERT, UPDATE ON paper_submission.paper TO 'srhd_app'@'%';
-GRANT SELECT, INSERT, UPDATE ON paper_submission.paper_author TO 'srhd_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON paper_submission.paper_author TO 'srhd_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON paper_submission.paper_maintainer TO 'srhd_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON paper_submission.material TO 'srhd_app'@'%';
 GRANT SELECT, INSERT ON paper_submission.material_version TO 'srhd_app'@'%';
 
-GRANT SELECT, INSERT, UPDATE ON paper_submission.submission_batch TO 'srhd_app'@'%';
-GRANT SELECT, INSERT ON paper_submission.batch_paper_snapshot TO 'srhd_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON paper_submission.submission_batch TO 'srhd_app'@'%';
+GRANT SELECT, INSERT, DELETE ON paper_submission.batch_paper_snapshot TO 'srhd_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON paper_submission.batch_author TO 'srhd_app'@'%';
-GRANT SELECT, INSERT ON paper_submission.batch_material TO 'srhd_app'@'%';
-GRANT SELECT, INSERT ON paper_submission.batch_experiment TO 'srhd_app'@'%';
+GRANT SELECT, INSERT, DELETE ON paper_submission.batch_material TO 'srhd_app'@'%';
+GRANT SELECT, INSERT, DELETE ON paper_submission.batch_experiment TO 'srhd_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON paper_submission.author_confirmation TO 'srhd_app'@'%';
 GRANT SELECT ON paper_submission.confirmation_history TO 'srhd_app'@'%';
 
@@ -60,6 +61,9 @@ GRANT SELECT, INSERT ON paper_submission.operation_log TO 'srhd_app'@'%';
 -- 3) 两个视图只读
 GRANT SELECT ON paper_submission.v_submission_overview TO 'srhd_app'@'%';
 GRANT SELECT ON paper_submission.v_batch_confirmation_progress TO 'srhd_app'@'%';
+
+-- 4) 业务存储过程执行权限（提交送审）
+GRANT EXECUTE ON PROCEDURE paper_submission.sp_submit_batch_for_review TO 'srhd_app'@'%';
 
 FLUSH PRIVILEGES;
 

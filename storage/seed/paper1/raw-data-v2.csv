@@ -1,0 +1,5 @@
+sample_id,modality,label,split,version_note
+S001,text,0,train,v2-cleaned
+S002,image,1,train,v2-cleaned
+S003,text,1,test,v2-cleaned
+S004,audio,1,test,v2-new

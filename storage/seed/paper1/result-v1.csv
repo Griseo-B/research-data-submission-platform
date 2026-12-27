@@ -1,0 +1,4 @@
+metric,value
+accuracy,0.912
+f1,0.903
+auc,0.955
